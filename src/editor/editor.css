@@ -1,0 +1,43 @@
+.editor { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / 280px minmax(0, 1fr) 380px; background: #111218; font-size: 14px; }
+.editor.loading { display: block; padding: 24px; }
+.editor button, .editor select, .editor input:not([type=checkbox], [type=radio]), .editor textarea { font: inherit; color: #fff; background: #23252f; border: 1px solid #3a3d4a; border-radius: 8px; padding: 6px 10px; }
+.editor button:disabled { opacity: .4; cursor: default; }
+.editor button.primary { background: #1f5fd1; border-color: #1f5fd1; }
+.bar-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #2a2c37; }
+.status { opacity: .75; }
+.tree, .editor aside, .editor main { overflow: auto; padding: 12px; }
+.tree { border-right: 1px solid #2a2c37; }
+.tree section { margin-bottom: 12px; }
+.node { display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 18px; border-radius: 6px; cursor: grab; }
+.node span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.node.block { padding-left: 8px; font-weight: 700; }
+.node.on { background: #2c3a63; }
+.badge { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 99px; background: #ffd772; color: #241a00; }
+.badge.bad { background: #c62839; color: #fff; }
+.actions { position: sticky; bottom: -12px; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; background: #111218; }
+.preview { aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; }
+.preview * { animation: none !important; }
+.tabs { display: flex; gap: 8px; margin-top: 10px; }
+.problems { margin-top: 14px; display: grid; gap: 4px; }
+.problems button { text-align: left; width: 100%; border-color: #c62839 !important; }
+.editor aside { border-left: 1px solid #2a2c37; }
+.form { display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field > span, legend, .check small { font-size: 12px; opacity: .7; }
+.field input, .field textarea, .field select { width: 100%; resize: vertical; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.check { display: flex; align-items: center; gap: 8px; }
+.check.draft { padding: 8px 10px; border-radius: 8px; border: 1px solid #ffd77266; }
+fieldset { border: 1px solid #2a2c37; border-radius: 10px; padding: 10px; display: grid; gap: 8px; min-width: 0; }
+.option { display: flex; align-items: center; gap: 6px; }
+.option > input:not([type=radio]) { flex: 1; min-width: 0; }
+.option b { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 6px; background: var(--c); }
+.option img { width: 28px; height: 20px; object-fit: cover; vertical-align: middle; margin-right: 4px; }
+.option .drop { padding: 6px 8px; }
+.images { display: flex; flex-wrap: wrap; gap: 8px; }
+.images figure { display: flex; flex-wrap: wrap; gap: 4px; width: 100px; }
+.images figure img { width: 100px; height: 70px; object-fit: cover; border-radius: 6px; }
+.drop { display: block; padding: 14px; border: 1px dashed #5a5e70; border-radius: 8px; text-align: center; cursor: pointer; font-size: 12px; }
+.drop.over { border-color: #6ff0ae; background: #14392a; }
+.drop input { display: none; }
+.error { color: #ffb0bb; font-size: 12px; margin-top: 4px; }
