@@ -1,4 +1,5 @@
 import type { AnswerValue, Player } from './protocol';
+import type { Screen } from './deck';
 import type { QuestionSlide } from './types';
 
 export type Answers = Record<string, AnswerValue>; // uid → ответ
@@ -20,6 +21,27 @@ export function scoreQuestion(q: QuestionSlide, answers: Answers, tolerancePct: 
     for (const [uid] of entries) out[uid] = 0;
   }
   return out;
+}
+
+/**
+ * Какие вопросы пора засчитать, когда на экране deck[index].
+ * Разборы можно перескочить кнопкой «К таблице», поэтому считаем всё заданное, что осталось позади.
+ * Незаданные вопросы не трогаем: к ним можно вернуться.
+ */
+export function revealedAt(deck: Screen[], index: number, asked: Record<string, unknown>): string[] {
+  const out = new Set<string>();
+  const current = deck[index];
+  if (current.kind === 'reveal') out.add(current.slide.id);
+  deck.forEach((s, i) => {
+    if (i > index) return;
+    if (s.kind === 'reveal' && asked[s.slide.id]) out.add(s.slide.id);
+    // блок без разбора засчитывается, когда ушли в следующий
+    if (s.kind === 'question' && s.block.autoReveal === false && asked[s.slide.id] && current.kind !== 'lobby') {
+      const passed = current.kind === 'final' || ('block' in current && current.block.id !== s.block.id);
+      if (passed) out.add(s.slide.id);
+    }
+  });
+  return [...out];
 }
 
 export interface Row extends Player {

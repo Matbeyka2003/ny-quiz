@@ -5,7 +5,7 @@ import { buildDeck, type Screen } from '../deck';
 import { db, PUBLIC_URL, serverNow, signIn, watch } from '../firebase';
 import type { LiveData } from '../live';
 import type { AnswerValue, Command, HostView, KeyEntry, Player, PlayerResult, RoomState } from '../protocol';
-import { scoreQuestion, standings, type Answers } from '../scoring';
+import { revealedAt, scoreQuestion, standings, type Answers } from '../scoring';
 import type { QuestionSlide } from '../types';
 
 const LETTERS = 'ABCD';
@@ -188,13 +188,11 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void) {
     const from = deck[saved.index];
     if (from.kind === 'question') close(from.slide.id);
     const target = deck[index];
-    if (target.kind === 'reveal') {
-      commit({ index, revealed: { ...saved.revealed, [target.slide.id]: true } });
-    } else {
-      commit({ index });
-      // приём открывается сам только при первом показе вопроса
-      if (target.kind === 'question' && !saved.q?.[target.slide.id] && !saved.revealed?.[target.slide.id]) open(target.slide);
-    }
+    const revealed = { ...saved.revealed };
+    for (const id of revealedAt(deck, index, saved.q ?? {})) revealed[id] = true;
+    commit({ index, revealed });
+    // приём открывается сам только при первом показе вопроса
+    if (target.kind === 'question' && !saved.q?.[target.slide.id] && !saved.revealed?.[target.slide.id]) open(target.slide);
   }
 
   function jump(kind: 'reveal' | 'leaderboard') {

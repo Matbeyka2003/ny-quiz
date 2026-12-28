@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scoreQuestion, standings } from './scoring.ts';
+import { buildDeck } from './deck.ts';
+import { revealedAt, scoreQuestion, standings } from './scoring.ts';
 
 const num = { type: 'question', id: 'n', kind: 'number', text: '', answer: 100 } as const;
 
@@ -27,4 +28,12 @@ test('таблица: общий счёт, за блок, равные мест�
   const players = { a: { name: 'А', avatar: '1', joinedAt: 1 }, b: { name: 'Б', avatar: '2', joinedAt: 2 }, c: { name: 'В', avatar: '3', joinedAt: 3 } };
   const rows = standings(players, [{ id: 'q1', points: { a: 1 } }, { id: 'q2', points: { b: 2, c: 1 } }], ['q2']);
   assert.deepEqual(rows.map((r) => [r.id, r.place, r.total, r.gained, r.prev]), [['b', 1, 2, 2, 1], ['a', 2, 1, 0, 0], ['c', 2, 1, 1, 2]]);
+});
+
+test('перескок к таблице засчитывает заданные вопросы и не трогает незаданные', () => {
+  const q = (id: string) => ({ type: 'question' as const, id, kind: 'number' as const, text: id, answer: 1 });
+  const deck = buildDeck({ title: '', defaults: { timerSec: 1, numberTolerancePct: 0 }, blocks: [{ id: 'b', title: '', theme: 'ocean', slides: [q('a'), q('b'), q('c')] }] });
+  const board = deck.findIndex((s) => s.kind === 'leaderboard');
+  assert.deepEqual(revealedAt(deck, board, { a: 1, b: 1 }), ['a', 'b']);
+  assert.deepEqual(revealedAt(deck, 2, { a: 1, b: 1 }), []);
 });
