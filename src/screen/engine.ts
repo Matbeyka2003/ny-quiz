@@ -87,6 +87,8 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
   let deck: Screen[] = [];
   let error = '';
   let stopped = false;
+  // после перезагрузки не публикуем, пока не пришли и игроки, и ответы: иначе на миг затрём очки
+  const waiting = new Set(['players', 'answers']);
   const unsubscribe: (() => void)[] = [];
   const questions = () => quiz.blocks.flatMap((b) => b.slides.filter((s): s is QuestionSlide => s.type === 'question'));
 
@@ -126,11 +128,11 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
     };
   }
 
-  const emit = () => { if (!stopped && saved) onChange(snapshot()); };
+  const emit = () => { if (!stopped && saved && !waiting.size) onChange(snapshot()); };
 
   /** Пишет в комнату то, что видят телефоны и пульт. */
   function publish() {
-    if (!saved) return;
+    if (!saved || waiting.size) return;
     const screen = deck[saved.index];
     const state: RoomState = { kind: screen.kind, theme: screen.theme };
     const view: HostView = {
@@ -284,8 +286,8 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
       saved = { ...v, index: Math.min(v.index, deck.length - 1) };
       publish();
     }, fail));
-    unsubscribe.push(watch<Record<string, Player>>(`${room}/players`, (v) => { players = v ?? {}; publish(); }, fail));
-    unsubscribe.push(watch<Record<string, Answers>>(`${room}/answers`, (v) => { answers = v ?? {}; publish(); }, fail));
+    unsubscribe.push(watch<Record<string, Player>>(`${room}/players`, (v) => { players = v ?? {}; waiting.delete('players'); publish(); }, fail));
+    unsubscribe.push(watch<Record<string, Answers>>(`${room}/answers`, (v) => { answers = v ?? {}; waiting.delete('answers'); publish(); }, fail));
     unsubscribe.push(onChildAdded(ref(db, `${room}/commands`), (s) => {
       const c = s.val() as Command;
       remove(s.ref);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ref, set } from 'firebase/database';
 import { Connection } from '../Connection';
 import { db, hashParams, serverNow, signIn, watch } from '../firebase';
@@ -32,16 +32,22 @@ function Answer({ room, uid, q }: { room: string; uid: string; q: PublicQuestion
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const latest = useRef(0);
   const left = useSeconds(q.endsAt);
   const open = q.open && left > 0;
 
   async function send(value: AnswerValue) {
     setError('');
     setEditing(false);
+    const attempt = ++latest.current;
+    setSending(true);
     try {
       await set(ref(db, `rooms/${room}/answers/${q.id}/${uid}`), value);
     } catch {
       setError('Не получилось отправить: приём уже закрыт');
+    } finally {
+      if (attempt === latest.current) setSending(false);
     }
   }
 
@@ -73,7 +79,7 @@ function Answer({ room, uid, q }: { room: string; uid: string; q: PublicQuestion
           <button class="primary">Ответить</button>
         </form>
       )}
-      <p class="status">{error || (answered ? (open ? 'Ответ принят, ждём остальных' : 'Ответ принят') : open ? '' : 'Приём ответов закрыт')}</p>
+      <p class="status">{error || (sending ? 'Отправляю… проверьте связь' : answered ? (open ? 'Ответ принят, ждём остальных' : 'Ответ принят') : open ? '' : 'Приём ответов закрыт')}</p>
     </>
   );
 }
@@ -161,6 +167,12 @@ export function PlayApp() {
   const [error, setError] = useState('');
 
   useEffect(() => { signIn().then(setUid, (e) => setError(e.message)); }, []);
+  // новый QR мог открыться в той же вкладке: меняется только код комнаты в адресе
+  useEffect(() => {
+    const onHash = () => { const next = hashParams().get('room'); if (next) setRoom(next); };
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
   useEffect(() => { if (room) localStorage.setItem(ROOM, room); }, [room]);
 
   return (
