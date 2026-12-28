@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render, type ComponentType } from 'preact';
 import '@fontsource/unbounded/cyrillic-700.css';
 import '@fontsource/unbounded/latin-700.css';
 import '@fontsource/inter/cyrillic-500.css';
@@ -6,16 +6,20 @@ import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/cyrillic-700.css';
 import '@fontsource/inter/latin-700.css';
 import './styles.css';
-import { ScreenApp } from './screen/ScreenApp';
 
-const app = document.getElementById('app')!;
+// #/screen — игра на ТВ, #/rehearsal — прогон, #/host — пульт, #/play — гости, #/editor — только dev.
+// Без маршрута: на ноутбуке открывается экран, на опубликованном сайте — вход для гостей.
+const route = () => location.hash.slice(2).split('?')[0] || (import.meta.env.DEV ? 'screen' : 'play');
 
-// Редактор есть только в dev: в сборку для GitHub Pages он не попадает.
-if (import.meta.env.DEV && location.hash.startsWith('#/editor')) {
-  import('./editor/Editor').then(({ Editor }) => render(<Editor />, app));
-} else {
-  render(<ScreenApp />, app);
+function page(name: string): Promise<ComponentType> {
+  if (name === 'host') return import('./host/HostApp').then((m) => m.HostApp);
+  if (name === 'screen') return import('./screen/GameApp').then((m) => m.GameApp);
+  if (name === 'rehearsal') return import('./screen/ScreenApp').then((m) => m.ScreenApp);
+  // редактор есть только в dev: в сборку для GitHub Pages он не попадает
+  if (import.meta.env.DEV && name === 'editor') return import('./editor/Editor').then((m) => m.Editor);
+  return import('./play/PlayApp').then((m) => m.PlayApp);
 }
-addEventListener('hashchange', () => {
-  if (location.hash.startsWith('#/editor') !== !!app.querySelector('.editor')) location.reload();
-});
+
+const shown = route();
+page(shown).then((Page) => render(<Page />, document.getElementById('app')!));
+addEventListener('hashchange', () => { if (route() !== shown) location.reload(); });

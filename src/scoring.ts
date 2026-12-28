@@ -1,0 +1,56 @@
+import type { AnswerValue, Player } from './protocol';
+import type { QuestionSlide } from './types';
+
+export type Answers = Record<string, AnswerValue>; // uid → ответ
+
+/** choice — 1 за верный; number — ближайшие 2, остальные в коридоре ±tolerance% — 1; fun — 0. */
+export function scoreQuestion(q: QuestionSlide, answers: Answers, tolerancePct: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  const entries = Object.entries(answers);
+  if (q.kind === 'choice') {
+    for (const [uid, v] of entries) out[uid] = Number(v) === q.correct ? 1 : 0;
+  } else if (q.kind === 'number' && q.answer != null) {
+    const off = entries
+      .map(([uid, v]) => [uid, Math.abs(Number(v) - q.answer!)] as const)
+      .filter(([, d]) => Number.isFinite(d));
+    const best = Math.min(...off.map(([, d]) => d));
+    const corridor = Math.abs(q.answer) * (tolerancePct / 100) + 1e-9;
+    for (const [uid, d] of off) out[uid] = d - best < 1e-9 ? 2 : d <= corridor ? 1 : 0;
+  } else {
+    for (const [uid] of entries) out[uid] = 0;
+  }
+  return out;
+}
+
+export interface Row extends Player {
+  id: string;
+  /** позиция строки сейчас и до этого блока (для анимации) */
+  row: number;
+  prev: number;
+  /** место с учётом равенства: 1, 1, 3 */
+  place: number;
+  total: number;
+  gained: number;
+}
+
+export function standings(
+  players: Record<string, Player>,
+  scored: { id: string; points: Record<string, number> }[],
+  blockIds: string[] = [],
+): Row[] {
+  const sum = (uid: string, list: typeof scored) => list.reduce((s, q) => s + (q.points[uid] ?? 0), 0);
+  const byJoin = Object.keys(players).sort((a, b) => (players[a].joinedAt ?? 0) - (players[b].joinedAt ?? 0));
+  const rank = (list: typeof scored) => [...byJoin].sort((a, b) => sum(b, list) - sum(a, list));
+  const before = scored.filter((q) => !blockIds.includes(q.id));
+  const prev = rank(before);
+  const now = rank(scored);
+  return now.map((id, row) => {
+    const total = sum(id, scored);
+    return {
+      ...players[id], id, row, total,
+      prev: prev.indexOf(id),
+      place: now.findIndex((other) => sum(other, scored) === total) + 1,
+      gained: total - sum(id, before),
+    };
+  });
+}

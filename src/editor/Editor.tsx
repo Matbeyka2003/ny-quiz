@@ -175,7 +175,7 @@ export function Editor() {
         <button onClick={async () => {
           if (dirty && !(await persist())) return;
           const n = screen ? deck.findIndex((s) => s.kind === screen.kind && 'slide' in s && s.slide === shown) + 1 : 1;
-          open(`#/screen?s=${Math.max(1, n)}`, '_blank');
+          open(`#/rehearsal?s=${Math.max(1, n)}`, '_blank');
         }}>Прогон отсюда</button>
         <span class="status">{status}</span>
       </header>

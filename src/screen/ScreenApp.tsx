@@ -17,7 +17,7 @@ export function ScreenApp() {
   const go = (n: number) => { setTimerOn(false); setIndex(clamp(n)); };
 
   useEffect(() => {
-    history.replaceState(null, '', `#/screen?s=${index + 1}${overview ? '&overview' : ''}`);
+    history.replaceState(null, '', `#/rehearsal?s=${index + 1}${overview ? '&overview' : ''}`);
   }, [index, overview]);
 
   useEffect(() => {

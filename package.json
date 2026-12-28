@@ -7,11 +7,13 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "contrast": "node scripts/contrast.mjs"
+    "contrast": "node scripts/contrast.mjs",
+    "test": "node --test src/*.test.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^6.0.1",
     "@fontsource/unbounded": "^6.0.1",
+    "firebase": "^13.5.1",
     "preact": "^11.3.0",
     "qrcode": "^1.5.4"
   },

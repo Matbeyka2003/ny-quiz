@@ -159,3 +159,15 @@ footer { display: flex; align-items: center; justify-content: space-between; }
 .thumb * { animation: none !important; }
 
 @media (prefers-reduced-motion: reduce) { .blob, .snow b { animation: none; } }
+.texts li { font-size: 32px; animation: none; }
+.board ol.dense li { font-size: 30px; border-radius: 16px; }
+.board ol.dense .ava, .board ol.dense .total { font-size: 34px; }
+
+.connection { position: fixed; z-index: 10; top: 10px; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 99px; background: #c62839; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.connection.back { background: #137244; }
+.setup { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0d0f24; }
+.setup label { display: grid; gap: 6px; width: 300px; }
+.setup input, .setup select, .setup button { font: inherit; color: #fff; background: #23252f; border: 1px solid #3a3d4a; border-radius: 10px; padding: 10px 14px; }
+.setup button { background: #1f5fd1; border-color: #1f5fd1; font-weight: 700; }
+.setup a { color: #9bc0ff; }
+.setup .error { color: #ffb0bb; max-width: 420px; text-align: center; }

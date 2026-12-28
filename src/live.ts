@@ -1,0 +1,17 @@
+import type { Row } from './scoring';
+import type { Player } from './protocol';
+
+/** Всё «живое», что показывает слайд. В игре приходит из комнаты, в прогоне и редакторе — примерное. */
+export interface LiveData {
+  code: string;
+  joinUrl: string;
+  players: (Player & { id: string })[];
+  answered: number;
+  /** undefined — таймер слайд ведёт сам (прогон) */
+  secondsLeft?: number;
+  timerTotal?: number;
+  votes: number[];
+  guesses: { id: string; name: string; avatar: string; value: number }[];
+  texts: { id: string; name: string; avatar: string; value: string }[];
+  board: Row[];
+}

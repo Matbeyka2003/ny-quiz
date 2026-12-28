@@ -56,8 +56,9 @@ export function Photos({ images, focus = 'center' }: { images: string[]; focus?:
   );
 }
 
-export function Timer({ seconds, running }: { seconds: number; running: boolean }) {
-  const [left, setLeft] = useState(seconds);
+export function Timer({ seconds, running, left: external }: { seconds: number; running: boolean; left?: number }) {
+  const [own, setLeft] = useState(seconds);
+  const left = external ?? own;
   useEffect(() => setLeft(seconds), [seconds]);
   useEffect(() => {
     if (!running) return;
@@ -69,7 +70,7 @@ export function Timer({ seconds, running }: { seconds: number; running: boolean 
     <div class={`timer${left <= 5 ? ' urgent' : ''}`}>
       <svg viewBox="0 0 160 160">
         <circle cx="80" cy="80" r="70" class="track" />
-        <circle cx="80" cy="80" r="70" class="ring" stroke-dasharray={c} stroke-dashoffset={c * (1 - left / seconds)} />
+        <circle cx="80" cy="80" r="70" class="ring" stroke-dasharray={c} stroke-dashoffset={c * (1 - Math.min(1, left / seconds))} />
       </svg>
       <span>{left}</span>
     </div>
