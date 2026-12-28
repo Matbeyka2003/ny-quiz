@@ -1,0 +1,17 @@
+{
+  "title": "Мой 2026",
+  "defaults": { "timerSec": 40, "numberTolerancePct": 20 },
+  "blocks": [
+    {
+      "id": "demo",
+      "title": "Демо",
+      "theme": "ocean",
+      "slides": [
+        { "type": "intro", "title": "Демо", "text": "Пример блока. Настоящий квиз хранится только на ноутбуке ведущего", "images": ["sample.svg"], "layout": "image-right" },
+        { "type": "question", "id": "d-choice", "kind": "choice", "text": "Сколько будет 2 + 2?", "options": ["3", "4", "5", "22"], "correct": 1, "reveal": { "text": "Проверено на калькуляторе" } },
+        { "type": "question", "id": "d-number", "kind": "number", "text": "Сколько дней в обычном году?", "answer": 365, "unit": "дней" },
+        { "type": "question", "id": "d-fun", "kind": "fun", "text": "Лучший новогодний салат?", "options": ["Оливье", "Селёдка под шубой", "Мимоза", "Все сразу"] }
+      ]
+    }
+  ]
+}

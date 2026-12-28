@@ -1,0 +1,13 @@
+{
+  "scrim": 0.42,
+  "themes": {
+    "sunset":  { "base": "#3b1c4a", "blobs": ["#ff7a59", "#d6457a", "#ffb457", "#6a3093"] },
+    "ocean":   { "base": "#08263f", "blobs": ["#1fa2c4", "#1e5fb4", "#38d0c0", "#123a7a"] },
+    "aurora":  { "base": "#0b1f33", "blobs": ["#2ee6a6", "#6a5cff", "#1fb6d9", "#9a3fc4"] },
+    "sakura":  { "base": "#4a2140", "blobs": ["#f7749f", "#c65a9e", "#f5a3b5", "#7b4a9e"] },
+    "tropic":  { "base": "#06383a", "blobs": ["#14c9a0", "#ffc14d", "#1497b8", "#2f9e5b"] },
+    "night":   { "base": "#0d0f24", "blobs": ["#3b3f8f", "#5a2d82", "#1f4e79", "#2a2560"] },
+    "citrus":  { "base": "#4a2a08", "blobs": ["#ffb300", "#ff6f3c", "#c9d62a", "#e8521f"] },
+    "newyear": { "base": "#081233", "blobs": ["#1b2f7a", "#c9a13b", "#14235c", "#7a5a1e"] }
+  }
+}

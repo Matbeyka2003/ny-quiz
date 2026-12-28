@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+*.local
+# локально: в ТЗ есть факты и подсказки к ответам
+SPEC.md
+.claude/
+# настоящий квиз и фото — только локально
+content/private/
