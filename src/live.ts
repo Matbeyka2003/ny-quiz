@@ -3,6 +3,8 @@ import type { Player } from './protocol';
 
 /** Всё «живое», что показывает слайд. В игре приходит из комнаты, в прогоне и редакторе — примерное. */
 export interface LiveData {
+  /** без интернета: нет QR, счётчика и ответов игроков */
+  offline?: boolean;
   code: string;
   joinUrl: string;
   players: (Player & { id: string })[];

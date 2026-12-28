@@ -169,5 +169,12 @@ footer { display: flex; align-items: center; justify-content: space-between; }
 .setup label { display: grid; gap: 6px; width: 300px; }
 .setup input, .setup select, .setup button { font: inherit; color: #fff; background: #23252f; border: 1px solid #3a3d4a; border-radius: 10px; padding: 10px 14px; }
 .setup button { background: #1f5fd1; border-color: #1f5fd1; font-weight: 700; }
-.setup a { color: #9bc0ff; }
+.setup a, .rehearsal a { color: #9bc0ff; }
 .setup .error { color: #ffb0bb; max-width: 420px; text-align: center; }
+
+.scores { position: fixed; inset: 0; z-index: 5; overflow: auto; padding: 24px; background: rgba(10,11,18,.97); font-size: 14px; }
+.scores h2 { font-size: 20px; margin-bottom: 14px; display: flex; gap: 16px; align-items: center; }
+.scores table { border-collapse: collapse; margin-bottom: 14px; }
+.scores th, .scores td { padding: 4px 8px; text-align: left; font-size: 13px; }
+.scores input[type=number] { width: 56px; }
+.scores input, .scores button { font: 500 14px Inter, sans-serif; color: #fff; background: #23252f; border: 1px solid #3a3d4a; border-radius: 8px; padding: 5px 10px; margin-right: 6px; }

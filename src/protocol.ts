@@ -40,9 +40,28 @@ export interface HostView {
   label: string;
   next: string;
   correct?: string;
-  question?: { open: boolean; endsAt: number; locked: boolean };
-  players?: (Player & { answered: boolean; total: number })[];
+  question?: { id: string; open: boolean; endsAt: number; locked: boolean };
+  players?: (Player & { id: string; answered: boolean; total: number; answers?: Record<string, AnswerValue> })[];
+  /** уже заданные вопросы — для ручного ввода ответов */
+  asked?: { id: string; n: number; text: string; kind: PublicQuestion['kind']; options?: string[] }[];
+  /** ведущий начал новую игру — пульту пора перейти в эту комнату */
+  moved?: string;
 }
 
-export type CommandType = 'next' | 'prev' | 'open' | 'close' | 'time' | 'reveal' | 'board';
-export interface Command { type: CommandType; from: number; value?: number; at: number }
+/** report — итог игры для архива и CSV, читает только ноутбук ведущего */
+export interface Report {
+  players?: { place: number; name: string; avatar: string; total: number; adjust: number }[];
+  answers?: { n: number; question: string; correct: string; name: string; answer: string; points: number }[];
+}
+
+export type NavCommand = 'next' | 'prev' | 'open' | 'close' | 'time' | 'reveal' | 'board';
+export type ManualCommand = 'answer' | 'addPlayer' | 'removePlayer' | 'adjust' | 'newGame';
+export type CommandType = NavCommand | ManualCommand;
+export interface Command {
+  type: CommandType;
+  from: number;
+  value?: AnswerValue;
+  uid?: string;
+  qid?: string;
+  at: number;
+}

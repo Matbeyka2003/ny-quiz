@@ -4,20 +4,23 @@ import { Connection } from '../Connection';
 import { db, hashParams, serverNow, signIn, watch } from '../firebase';
 import { useSeconds } from '../play/PlayApp';
 import type { Command, CommandType, HostView } from '../protocol';
+import { Manual } from './Manual';
 import '../mobile.css';
 
 const ROOM = 'quiz.hostRoom';
 
-function Remote({ room, leave }: { room: string; leave: () => void }) {
+function Remote({ room, leave, move }: { room: string; leave: () => void; move: (code: string) => void }) {
   const [view, setView] = useState<HostView | null>(null);
   const [error, setError] = useState('');
   useEffect(() => watch<HostView>(`rooms/${room}/hostview`, setView, (e) => setError(e.message)), [room]);
   const left = useSeconds(view?.question?.endsAt);
 
+  useEffect(() => { if (view?.moved) move(view.moved); }, [view?.moved]);
+
   if (!view) return <><p class="status">{error || 'Жду экран на ноутбуке…'}</p><button class="ghost" onClick={leave}>Выйти</button></>;
 
-  const send = (type: CommandType, value?: number) => {
-    const command: Command = { type, from: view.index, at: serverNow(), ...(value != null && { value }) };
+  const send = (type: CommandType, value?: Command['value'] | null, extra: { uid?: string; qid?: string } = {}) => {
+    const command: Command = { type, from: view.index, at: serverNow(), ...extra, ...(value != null && { value }) };
     push(ref(db, `rooms/${room}/commands`), command).catch((e) => setError(e.message));
   };
   const q = view.question;
@@ -47,11 +50,7 @@ function Remote({ room, leave }: { room: string; leave: () => void }) {
         <button onClick={() => send('reveal')}>К разбору</button>
         <button onClick={() => send('board')}>К таблице</button>
       </div>
-      <ul class="roster">
-        {(view.players ?? []).map((p, i) => (
-          <li key={i}><span>{p.avatar} {p.name}</span><span>{q && (p.answered ? '✓' : '…')} <b>{p.total}</b></span></li>
-        ))}
-      </ul>
+      <Manual view={view} send={send} />
       <p class="status">{error}</p>
       <button class="ghost" onClick={leave}>Выйти из пульта</button>
     </>
@@ -90,7 +89,8 @@ export function HostApp() {
       <Connection />
       <div class="phone"><main>
         {room ? (
-          <Remote room={room} leave={() => { localStorage.removeItem(ROOM); setRoom(''); }} />
+          <Remote key={room} room={room} leave={() => { localStorage.removeItem(ROOM); setRoom(''); }}
+            move={(code) => { localStorage.setItem(ROOM, code); setRoom(code); }} />
         ) : (
           <form class="entry" onSubmit={enter}>
             <h2>Пульт ведущего</h2>

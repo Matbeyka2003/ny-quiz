@@ -1,10 +1,10 @@
 // «Сервер» игры живёт на ноутбуке ведущего: он один знает весь квиз и пишет состояние в комнату.
-import { onChildAdded, ref, remove, set, update } from 'firebase/database';
+import { get, onChildAdded, push, ref, remove, set, update } from 'firebase/database';
 import { quiz } from '../content';
 import { buildDeck, type Screen } from '../deck';
 import { db, PUBLIC_URL, serverNow, signIn, watch } from '../firebase';
 import type { LiveData } from '../live';
-import type { AnswerValue, Command, HostView, KeyEntry, Player, PlayerResult, RoomState } from '../protocol';
+import type { AnswerValue, Command, HostView, KeyEntry, NavCommand, Player, PlayerResult, Report, RoomState } from '../protocol';
 import { revealedAt, scoreQuestion, standings, type Answers } from '../scoring';
 import type { QuestionSlide } from '../types';
 
@@ -15,7 +15,13 @@ interface Saved {
   run: number;
   q?: Record<string, { open: boolean; endsAt: number; total: number }>;
   revealed?: Record<string, boolean>;
+  adjust?: Record<string, number>;
 }
+
+export interface ArchiveEntry { code: string; createdAt: number; run: number }
+export const ARCHIVE = 'quiz.archive';
+export const readArchive = (): ArchiveEntry[] => JSON.parse(localStorage.getItem(ARCHIVE) ?? '[]');
+const AVATARS = ['🎈', '⭐', '🍊', '🎄', '🍀', '🚀'];
 
 export interface Snapshot { screen: Screen; index: number; count: number; live: LiveData; open: boolean; error: string }
 
@@ -58,12 +64,22 @@ export async function createRoom(pin: string, run: number): Promise<string> {
     }
     await set(ref(db, `secrets/${code}/pin`), pin);
     await set(ref(db, `rooms/${code}/controllers/${uid}`), pin);
+    localStorage.setItem(ARCHIVE, JSON.stringify([{ code, createdAt: serverNow(), run }, ...readArchive()]));
     return code;
   }
   throw new Error('Не нашлось свободного кода');
 }
 
-export function startEngine(code: string, onChange: (s: Snapshot) => void) {
+/** Новая игра по команде с пульта: переносим вошедшие пульты и сообщаем им новый код. */
+export async function moveToNewRoom(from: string, pin: string, run: number): Promise<string> {
+  const code = await createRoom(pin, run);
+  const controllers = (await get(ref(db, `rooms/${from}/controllers`))).val() as Record<string, string> | null;
+  await Promise.all(Object.keys(controllers ?? {}).map((uid) => set(ref(db, `rooms/${code}/controllers/${uid}`), pin)));
+  await set(ref(db, `rooms/${from}/hostview/moved`), code);
+  return code;
+}
+
+export function startEngine(code: string, onChange: (s: Snapshot) => void, onNewGame: (run: number) => void) {
   const room = `rooms/${code}`;
   let saved: Saved | undefined;
   let players: Record<string, Player> = {};
@@ -105,7 +121,7 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void) {
         votes: (slide?.options ?? []).map((_, i) => given.filter(([, v]) => Number(v) === i).length),
         guesses: given.map(([id, v]) => ({ id, ...players[id], value: Number(v) })).filter((g) => Number.isFinite(g.value)),
         texts: given.map(([id, v]) => ({ id, ...players[id], value: String(v) })),
-        board: standings(players, scored(), blockIds),
+        board: standings(players, scored(), blockIds, saved!.adjust),
       },
     };
   }
@@ -129,12 +145,12 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void) {
         ...(q.options && { options: q.options.map((_, i) => optionText(q, i)) }),
         ...(q.unit && { unit: q.unit }),
       };
-      view.question = { open: timer.open, endsAt: timer.endsAt, locked: !!saved.revealed?.[q.id] };
+      view.question = { id: q.id, open: timer.open, endsAt: timer.endsAt, locked: !!saved.revealed?.[q.id] };
       view.correct = correctText(q);
     }
 
     const all = scored();
-    const rows = standings(players, all);
+    const rows = standings(players, all, [], saved.adjust);
     const key: Record<string, KeyEntry> = {};
     const numbers = new Map(deck.flatMap((s) => (s.kind === 'question' ? [[s.slide.id, s.number] as const] : [])));
     for (const q of questions()) {
@@ -154,11 +170,31 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void) {
     view.players = [...rows]
       .sort((a, b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0))
       .map((r) => ({
-        name: r.name, avatar: r.avatar, total: r.total,
+        id: r.id, name: r.name, avatar: r.avatar, total: r.total,
         answered: screen.kind === 'question' && answers[screen.slide.id]?.[r.id] != null,
+        answers: Object.fromEntries(Object.entries(answers).flatMap(([qid, a]) => (a[r.id] == null ? [] : [[qid, a[r.id]]]))),
       }));
+    const asked = questions().filter((q) => saved!.q?.[q.id]);
+    view.asked = asked.map((q) => ({
+      id: q.id, n: numbers.get(q.id) ?? 0, text: q.short || q.text, kind: q.kind,
+      ...(q.options && { options: q.options.map((_, i) => optionText(q, i)) }),
+    }));
 
-    update(ref(db, room), { state, hostview: view, key, results }).catch(fail);
+    const report: Report = {
+      players: rows.map((r) => ({ place: r.place, name: r.name, avatar: r.avatar, total: r.total, adjust: saved!.adjust?.[r.id] ?? 0 })),
+      answers: asked.flatMap((q) => {
+        const points = all.find((x) => x.id === q.id)?.points ?? {};
+        return rows.flatMap((r) => {
+          const v = answers[q.id]?.[r.id];
+          return v == null ? [] : [{
+            n: numbers.get(q.id) ?? 0, question: q.text, correct: correctText(q),
+            name: r.name, answer: show(q, v), points: points[r.id] ?? 0,
+          }];
+        });
+      }),
+    };
+
+    update(ref(db, room), { state, hostview: view, key, results, report }).catch(fail);
     emit();
   }
 
@@ -200,7 +236,24 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void) {
     if (next >= 0) go(next);
   }
 
-  function run(type: Command['type'], value = 0) {
+  /** Ручные правки: ответы на бумажке, игрок без телефона, спорные баллы. */
+  function manual(c: Command) {
+    if (c.type === 'newGame') return onNewGame(Number(c.value) || saved!.run);
+    if (c.type === 'addPlayer') {
+      const name = String(c.value ?? '').trim().slice(0, 16);
+      const n = Object.keys(players).length;
+      if (name) set(ref(db, `${room}/players/m-${push(ref(db, `${room}/players`)).key}`), { name, avatar: AVATARS[n % AVATARS.length], joinedAt: serverNow() }).catch(fail);
+      return;
+    }
+    if (!c.uid || !players[c.uid]) return;
+    if (c.type === 'removePlayer') remove(ref(db, `${room}/players/${c.uid}`)).catch(fail);
+    else if (c.type === 'adjust') commit({ adjust: { ...saved!.adjust, [c.uid]: (saved!.adjust?.[c.uid] ?? 0) + (Number(c.value) || 0) } });
+    else if (c.type === 'answer' && questions().some((q) => q.id === c.qid)) {
+      set(ref(db, `${room}/answers/${c.qid}/${c.uid}`), c.value ?? null).catch(fail);
+    }
+  }
+
+  function run(type: NavCommand, value = 0) {
     if (!saved) return;
     const screen = deck[saved.index];
     if (type === 'next') return go(saved.index + 1);
@@ -237,7 +290,9 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void) {
       const c = s.val() as Command;
       remove(s.ref);
       // старые команды и повторные нажатия «Дальше» с уже пройденного экрана игнорируем
-      if (saved && serverNow() - c.at < 10_000 && c.from === saved.index) run(c.type, c.value);
+      if (!saved || serverNow() - c.at > 10_000) return;
+      if (c.type === 'answer' || c.type === 'addPlayer' || c.type === 'removePlayer' || c.type === 'adjust' || c.type === 'newGame') manual(c);
+      else if (c.from === saved.index) run(c.type, Number(c.value ?? 0));
     }, fail));
   }
 

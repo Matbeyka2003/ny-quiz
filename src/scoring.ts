@@ -59,8 +59,10 @@ export function standings(
   players: Record<string, Player>,
   scored: { id: string; points: Record<string, number> }[],
   blockIds: string[] = [],
+  /** ручные правки баллов ведущим */
+  adjust: Record<string, number> = {},
 ): Row[] {
-  const sum = (uid: string, list: typeof scored) => list.reduce((s, q) => s + (q.points[uid] ?? 0), 0);
+  const sum = (uid: string, list: typeof scored) => list.reduce((s, q) => s + (q.points[uid] ?? 0), adjust[uid] ?? 0);
   const byJoin = Object.keys(players).sort((a, b) => (players[a].joinedAt ?? 0) - (players[b].joinedAt ?? 0));
   const rank = (list: typeof scored) => [...byJoin].sort((a, b) => sum(b, list) - sum(a, list));
   const before = scored.filter((q) => !blockIds.includes(q.id));

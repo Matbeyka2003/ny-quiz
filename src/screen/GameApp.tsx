@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Connection } from '../Connection';
 import { Background, Stage } from '../slides/parts';
 import { SlideView } from '../slides/Slides';
-import { createRoom, startEngine, type Snapshot } from './engine';
+import { createRoom, moveToNewRoom, startEngine, type Snapshot } from './engine';
 
 const ROOM = 'quiz.room';
 const PIN = 'quiz.pin';
@@ -41,17 +41,29 @@ function Setup({ onRoom }: { onRoom: (code: string) => void }) {
       </label>
       <button disabled={busy}>{busy ? 'Создаю комнату…' : 'Начать'}</button>
       {error && <p class="error">{error}</p>}
-      <p><a href="#/rehearsal">Прогон без игроков</a></p>
+      <p><a href="#/rehearsal">Прогон</a> · <a href="#/offline">Без интернета</a> · <a href="#/archive">Архив игр</a> · <a href="#/print">Бланк</a></p>
     </form>
   );
 }
 
-function Game({ code, onExit }: { code: string; onExit: () => void }) {
+function Game({ code, onExit, onMove }: { code: string; onExit: () => void; onMove: (code: string) => void }) {
   const [snap, setSnap] = useState<Snapshot>();
   const engine = useRef<ReturnType<typeof startEngine> | undefined>(undefined);
 
   useEffect(() => {
-    engine.current = startEngine(code, setSnap);
+    engine.current = startEngine(code, (s) => {
+      setSnap(s);
+      // на случай обрыва сети: офлайн-режим начнёт с того же слайда и с теми же очками
+      localStorage.setItem('quiz.last', JSON.stringify({
+        index: s.index, board: s.live.board.map(({ name, avatar, total }) => ({ name, avatar, total })),
+      }));
+    }, (run) => {
+      engine.current?.stop();
+      moveToNewRoom(code, localStorage.getItem(PIN) ?? '', run).then((next) => {
+        localStorage.setItem(ROOM, next);
+        onMove(next);
+      }, (e) => alert(`Не получилось создать новую игру: ${e.message}`));
+    });
     return () => engine.current?.stop();
   }, [code]);
 
@@ -77,7 +89,7 @@ function Game({ code, onExit }: { code: string; onExit: () => void }) {
     }}>Новая игра</button>
   );
 
-  if (!snap) return <div class="setup"><p>Подключаюсь к комнате {code}…</p>{exit}</div>;
+  if (!snap) return <div class="setup"><p>Подключаюсь к комнате {code}…</p><a href="#/offline">Без интернета</a>{exit}</div>;
 
   return (
     <div class="present">
@@ -91,6 +103,7 @@ function Game({ code, onExit }: { code: string; onExit: () => void }) {
         <button onClick={() => engine.current?.run('next')}>→</button>
         <button onClick={() => engine.current?.run(snap.open ? 'close' : 'open')}>{snap.open ? 'Закрыть приём' : 'Открыть приём'}</button>
         <button onClick={() => engine.current?.run('time', 10)}>+10 с</button>
+        <a href="#/offline">Офлайн</a>
         {exit}
       </nav>
       {snap.error && <div class="connection">Ошибка базы: {snap.error}</div>}
@@ -103,7 +116,7 @@ export function GameApp() {
   return (
     <>
       <Connection />
-      {code ? <Game code={code} onExit={() => setCode(null)} /> : <Setup onRoom={setCode} />}
+      {code ? <Game key={code} code={code} onExit={() => setCode(null)} onMove={setCode} /> : <Setup onRoom={setCode} />}
     </>
   );
 }

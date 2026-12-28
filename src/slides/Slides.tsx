@@ -48,13 +48,13 @@ function Question({ screen, timerOn, live }: { screen: Extract<Screen, { kind: '
         {images.length > 0 && <Photos images={images} focus={slide.focus} />}
         <div class="copy">
           <h2 class={slide.text.length > 80 ? 'long' : ''}>{slide.text}</h2>
-          {!slide.options && <div class="hint">Введите {slide.kind === 'number' ? 'число' : 'ответ'} на телефоне</div>}
+          {!slide.options && <div class="hint">{live.offline ? 'Запишите ответ на бланке' : `Введите ${slide.kind === 'number' ? 'число' : 'ответ'} на телефоне`}</div>}
         </div>
       </div>
       {slide.options && <Options slide={slide} />}
       <footer>
         <Timer seconds={live.timerTotal ?? slide.timerSec ?? quiz.defaults.timerSec} left={live.secondsLeft} running={timerOn} />
-        <div class="answered">Ответили <b>{live.answered}</b> из {live.players.length}</div>
+        {!live.offline && <div class="answered">Ответили <b>{live.answered}</b> из {live.players.length}</div>}
       </footer>
     </div>
   );
@@ -95,7 +95,7 @@ function Reveal({ screen, live }: { screen: Extract<Screen, { kind: 'reveal' }>;
                 <div class="bar-label">{opt(o).text}{slide.correct === i && <em> ✓</em>}</div>
                 <div class="bar-track"><i style={{ width: `${((votes[i] ?? 0) / voters) * 100}%` }} /></div>
               </div>
-              <span class="count">{votes[i] ?? 0}</span>
+              {!live.offline && <span class="count">{votes[i] ?? 0}</span>}
             </div>
           ))}
           {guesses && (
@@ -173,14 +173,14 @@ function Lobby({ live }: { live: LiveData }) {
         <h1>{quiz.title}</h1>
         <p>Новогодний квиз</p>
       </div>
-      <div class="join">
+      {!live.offline && <div class="join">
         {qr && <img class="qr" src={qr} alt="QR-код для входа" />}
         <div>
           <p>Наведите камеру телефона</p>
           <p class="code-label">или введите код комнаты</p>
           <div class="code">{code}</div>
         </div>
-      </div>
+      </div>}
       <ul class="joined">
         {live.players.map((p) => <li key={p.id}>{p.avatar} {p.name}</li>)}
       </ul>

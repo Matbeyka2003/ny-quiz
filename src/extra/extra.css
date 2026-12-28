@@ -1,0 +1,18 @@
+body:has(.page) { overflow: auto; background: #111218; }
+.page { max-width: 800px; margin: 0 auto; padding: 24px; }
+.page h1 { font-size: 26px; margin: 8px 0 16px; }
+.page h2 { font-size: 16px; margin: 18px 0 8px; }
+.page a { color: #9bc0ff; }
+.page button, .page select { font: inherit; color: #fff; background: #23252f; border: 1px solid #3a3d4a; border-radius: 8px; padding: 6px 12px; }
+.page table { margin-top: 10px; border-collapse: collapse; }
+.page td { padding: 4px 14px 4px 0; }
+.paper { background: #fff; color: #000; min-height: 100%; }
+.paper h1, .paper h2 { font-family: Inter, sans-serif; }
+.paper .q { break-inside: avoid; margin-bottom: 12px; }
+.paper .opts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 2px; }
+.paper .line { margin-top: 8px; }
+@media print {
+  body:has(.page), html, #app { height: auto; background: #fff; }
+  .noprint { display: none; }
+  .page { max-width: none; padding: 0; font-size: 12pt; }
+}

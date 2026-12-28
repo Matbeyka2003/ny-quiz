@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { toCsv } from './csv.ts';
 import { buildDeck } from './deck.ts';
 import { revealedAt, scoreQuestion, standings } from './scoring.ts';
 
@@ -36,4 +37,14 @@ test('перескок к таблице засчитывает заданные
   const board = deck.findIndex((s) => s.kind === 'leaderboard');
   assert.deepEqual(revealedAt(deck, board, { a: 1, b: 1 }), ['a', 'b']);
   assert.deepEqual(revealedAt(deck, 2, { a: 1, b: 1 }), []);
+});
+
+test('ручная правка баллов входит в итог, но не в «за блок»', () => {
+  const rows = standings({ a: { name: 'А', avatar: '1' } }, [{ id: 'q', points: { a: 1 } }], ['q'], { a: 3 });
+  assert.deepEqual([rows[0].total, rows[0].gained], [4, 1]);
+});
+
+test('CSV: кавычки и защита от формул, отрицательные числа не портятся', () => {
+  const csv = toCsv(['a', 'b'], [['=1+1', '-5'], ['x,"y"', 2]]);
+  assert.equal(csv, '\uFEFFa,b\r\n\'=1+1,-5\r\n"x,""y""",2\r\n');
 });

@@ -14,7 +14,10 @@ const route = () => location.hash.slice(2).split('?')[0] || (import.meta.env.DEV
 function page(name: string): Promise<ComponentType> {
   if (name === 'host') return import('./host/HostApp').then((m) => m.HostApp);
   if (name === 'screen') return import('./screen/GameApp').then((m) => m.GameApp);
-  if (name === 'rehearsal') return import('./screen/ScreenApp').then((m) => m.ScreenApp);
+  if (name === 'rehearsal') return import('./screen/ScreenApp').then((m) => m.ScreenApp as ComponentType);
+  if (name === 'offline') return import('./screen/ScreenApp').then(({ ScreenApp }): ComponentType => () => <ScreenApp offline />);
+  if (name === 'archive') return import('./extra/Archive').then((m) => m.Archive);
+  if (name === 'print') return import('./extra/Print').then((m) => m.Print);
   // редактор есть только в dev: в сборку для GitHub Pages он не попадает
   if (import.meta.env.DEV && name === 'editor') return import('./editor/Editor').then((m) => m.Editor);
   return import('./play/PlayApp').then((m) => m.PlayApp);
