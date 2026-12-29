@@ -89,9 +89,9 @@ footer { display: flex; align-items: center; justify-content: space-between; }
 @keyframes grow { from { transform: scaleX(0); } }
 .bar.dim { opacity: .62; }
 .count { font: 700 48px Unbounded, sans-serif; min-width: 60px; text-align: right; }
-.big-answer { font-size: 140px; line-height: 1.1; color: #8a5200; text-align: center; }
+.big-answer { flex: none; font-size: 112px; line-height: 1.1; color: #8a5200; text-align: center; }
 .big-answer small { font-size: 46px; color: var(--ink); }
-.scale { position: relative; height: 10px; margin: 230px 110px 230px; border-radius: 5px; background: rgba(29,27,46,.3); }
+.scale { position: relative; flex: none; height: 10px; margin: 220px 110px; border-radius: 5px; background: rgba(29,27,46,.3); }
 .mark { position: absolute; top: -38px; width: 8px; height: 86px; margin-left: -4px; border-radius: 4px; background: #c98700; }
 .dot { position: absolute; bottom: 14px; width: 220px; margin-left: -110px; display: flex; flex-direction: column-reverse; align-items: center; animation: enter .6s .5s both; }
 .dot span { font-size: 56px; line-height: 1.1; }
