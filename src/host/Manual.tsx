@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { AnswerValue, CommandType, HostView } from '../protocol';
+import { num } from '../scoring';
 
 type Send = (type: CommandType, value?: AnswerValue | null, extra?: { uid?: string; qid?: string }) => void;
 
@@ -20,7 +21,7 @@ export function Manual({ view, send }: { view: HostView; send: Send }) {
           return (
             <li key={p.id}>
               <button class="line" onClick={() => { setSelected(selected === p.id ? '' : p.id); setDraft(''); }}>
-                <span>{p.avatar} {p.name}</span><span>{view.question && (p.answered ? '✓' : '…')} <b>{p.total}</b></span>
+                <span>{p.avatar} {p.name}</span><span>{view.question && (p.answered ? '✓' : '…')} <b>{num(p.total)}</b></span>
               </button>
               {selected === p.id && (
                 <div class="edit">

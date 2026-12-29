@@ -4,19 +4,27 @@ import type { QuestionSlide } from './types';
 
 export type Answers = Record<string, AnswerValue>; // uid → ответ
 
-/** choice — 1 за верный; number — ближайшие 2, остальные в коридоре ±tolerance% — 1; fun — 0. */
-export function scoreQuestion(q: QuestionSlide, answers: Answers, tolerancePct: number): Record<string, number> {
+/** Баллы с половинками — по-русски: «2,5». */
+export const num = (n: number) => n.toLocaleString('ru-RU');
+
+/**
+ * choice — 1 за верный; fun — 0.
+ * number — по близости: ближайшим 1, следующим 0,5; если игроков больше четырёх, то и третьим 0,5.
+ * Одинаково близкие ответы занимают одно место.
+ */
+export function scoreQuestion(q: QuestionSlide, answers: Answers, players: number): Record<string, number> {
   const out: Record<string, number> = {};
   const entries = Object.entries(answers);
   if (q.kind === 'choice') {
     for (const [uid, v] of entries) out[uid] = Number(v) === q.correct ? 1 : 0;
   } else if (q.kind === 'number' && q.answer != null) {
+    // округление убирает хвосты дробей: 0,9 и 1,1 одинаково далеки от 1
     const off = entries
-      .map(([uid, v]) => [uid, Math.abs(Number(v) - q.answer!)] as const)
+      .map(([uid, v]) => [uid, Math.round(Math.abs(Number(v) - q.answer!) * 1e6)] as const)
       .filter(([, d]) => Number.isFinite(d));
-    const best = Math.min(...off.map(([, d]) => d));
-    const corridor = Math.abs(q.answer) * (tolerancePct / 100) + 1e-9;
-    for (const [uid, d] of off) out[uid] = d - best < 1e-9 ? 2 : d <= corridor ? 1 : 0;
+    const places = [...new Set(off.map(([, d]) => d))].sort((a, b) => a - b);
+    const prizes = players > 4 ? [1, 0.5, 0.5] : [1, 0.5];
+    for (const [uid, d] of off) out[uid] = prizes[places.indexOf(d)] ?? 0;
   } else {
     for (const [uid] of entries) out[uid] = 0;
   }

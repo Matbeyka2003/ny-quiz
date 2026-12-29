@@ -3,6 +3,7 @@ import { get, ref } from 'firebase/database';
 import { download, toCsv } from '../csv';
 import { db, signIn } from '../firebase';
 import type { Report } from '../protocol';
+import { num } from '../scoring';
 import { readArchive, type ArchiveEntry } from '../screen/engine';
 import './extra.css';
 
@@ -39,7 +40,7 @@ function Game({ entry }: { entry: ArchiveEntry }) {
           ))}>CSV: все ответы</button>
           <table>
             <tbody>
-              {report.players.map((p, i) => <tr key={i}><td>{p.place}</td><td>{p.avatar} {p.name}</td><td>{p.total}</td></tr>)}
+              {report.players.map((p, i) => <tr key={i}><td>{p.place}</td><td>{p.avatar} {p.name}</td><td>{num(p.total)}</td></tr>)}
             </tbody>
           </table>
         </>

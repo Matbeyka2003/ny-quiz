@@ -3,6 +3,7 @@ import { ref, set } from 'firebase/database';
 import { Connection } from '../Connection';
 import { db, hashParams, serverNow, signIn, watch } from '../firebase';
 import type { AnswerValue, KeyEntry, Player, PlayerResult, PublicQuestion, RoomState } from '../protocol';
+import { num } from '../scoring';
 import themes from '../themes.json';
 import '../mobile.css';
 
@@ -97,7 +98,7 @@ function Results({ room, uid }: { room: string; uid: string }) {
           <li key={id} class={mine?.points ? 'good' : ''}>
             <p>{k.n}. {k.text}</p>
             <p>Правильно: <b>{k.correct}</b></p>
-            <p>Ваш ответ: {mine?.value ?? '—'} <em>+{mine?.points ?? 0}</em></p>
+            <p>Ваш ответ: {mine?.value ?? '—'} <em>+{num(mine?.points ?? 0)}</em></p>
           </li>
         );
       })}
@@ -146,7 +147,7 @@ function Room({ room, uid, leave }: { room: string; uid: string; leave: () => vo
     body = (
       <>
         <h2>{state.kind === 'lobby' ? 'Вы в игре!' : state.kind === 'final' ? 'С Новым годом!' : 'Смотрите на экран'}</h2>
-        {scores && result && <p class="score">{result.place} место · {result.total} очк.</p>}
+        {scores && result && <p class="score">{result.place} место · {num(result.total)} очк.</p>}
         {scores && <Results room={room} uid={uid} />}
       </>
     );
@@ -154,7 +155,7 @@ function Room({ room, uid, leave }: { room: string; uid: string; leave: () => vo
 
   return (
     <div class="phone" style={{ background: `radial-gradient(circle at 20% 0%, ${theme.blobs[0]}, transparent 65%), ${theme.base}` }}>
-      {me && <header><span>{me.avatar} {me.name}</span><span>{result?.total ?? 0} очк.</span></header>}
+      {me && <header><span>{me.avatar} {me.name}</span><span>{num(result?.total ?? 0)} очк.</span></header>}
       <main>{body}</main>
     </div>
   );

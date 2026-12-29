@@ -5,12 +5,14 @@ import type { Layout, Option, QuestionSlide } from '../types';
 import { imageUrl, quiz } from '../content';
 import type { LiveData } from '../live';
 import { sampleLive } from '../sample';
+import { num } from '../scoring';
 import { Photos, Timer } from './parts';
 import { Fit } from './Fit';
 
 const LETTERS = 'ABCD';
 const plural = new Intl.PluralRules('ru');
-const points = (n: number) => `${n} ${{ one: 'балл', few: 'балла' }[plural.select(n) as 'one' | 'few'] ?? 'баллов'}`;
+const points = (n: number) =>
+  `${num(n)} ${Number.isInteger(n) ? ({ one: 'балл', few: 'балла' }[plural.select(n) as 'one' | 'few'] ?? 'баллов') : 'балла'}`;
 const opt = (o: Option) => (typeof o === 'string' ? { text: o } : o);
 
 function resolveLayout(layout: Layout | undefined, images: string[]): Layout {
@@ -209,8 +211,8 @@ function Leaderboard({ screen, still, live }: { screen: Extract<Screen, { kind: 
               <span class="ava">{r.avatar}</span>
               <span class="name">{r.name}</span>
               <span class={`delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}`}>{delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : '—'}</span>
-              <span class="gained">+{r.gained}</span>
-              <span class="total">{r.total}</span>
+              <span class="gained">+{num(r.gained)}</span>
+              <span class="total">{num(r.total)}</span>
             </li>
           );
         })}

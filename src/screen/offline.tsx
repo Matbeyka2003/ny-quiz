@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Screen } from '../deck';
 import { quiz } from '../content';
 import type { LiveData } from '../live';
-import { standings } from '../scoring';
+import { num, standings } from '../scoring';
 
 interface Person { id: string; name: string; avatar: string; carried: number; points: Record<string, number> }
 const KEY = 'quiz.offline';
@@ -49,16 +49,16 @@ export function ScoreTable({ people, setPeople, close }: {
           {people.map((p) => (
             <tr key={p.id}>
               <td>{p.avatar} {p.name}</td>
-              <td><input type="number" value={p.carried} onInput={(e) => { const v = Number(e.currentTarget.value); patch(p.id, (x) => ({ ...x, carried: v })); }} /></td>
+              <td><input type="number" step="0.5" value={p.carried} onInput={(e) => { const v = Number(e.currentTarget.value); patch(p.id, (x) => ({ ...x, carried: v })); }} /></td>
               {quiz.blocks.map((b) => (
                 <td key={b.id}>
-                  <input type="number" value={p.points[b.id] ?? ''} onInput={(e) => {
+                  <input type="number" step="0.5" value={p.points[b.id] ?? ''} onInput={(e) => {
                     const v = Number(e.currentTarget.value);
                     patch(p.id, (x) => ({ ...x, points: { ...x.points, [b.id]: v } }));
                   }} />
                 </td>
               ))}
-              <td><b>{p.carried + Object.values(p.points).reduce((a, b) => a + b, 0)}</b></td>
+              <td><b>{num(p.carried + Object.values(p.points).reduce((a, b) => a + b, 0))}</b></td>
               <td><button onClick={() => { if (confirm(`Убрать «${p.name}»?`)) setPeople(people.filter((x) => x.id !== p.id)); }}>✕</button></td>
             </tr>
           ))}

@@ -111,7 +111,11 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
   function scored() {
     return questions()
       .filter((q) => saved?.revealed?.[q.id])
-      .map((q) => ({ id: q.id, points: scoreQuestion(q, answers[q.id] ?? {}, quiz.defaults.numberTolerancePct) }));
+      .map((q) => {
+        // ответы убранных игроков не должны занимать призовые места
+        const given = Object.fromEntries(Object.entries(answers[q.id] ?? {}).filter(([uid]) => players[uid]));
+        return { id: q.id, points: scoreQuestion(q, given, Object.keys(players).length) };
+      });
   }
 
   function snapshot(): Snapshot {

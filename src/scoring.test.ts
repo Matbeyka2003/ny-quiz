@@ -10,21 +10,25 @@ const num = { type: 'question', id: 'n', kind: 'number', text: '', answer: 100 }
 
 test('вариант: 1 за верный', () => {
   const q = { type: 'question', id: 'c', kind: 'choice', text: '', correct: 1 } as const;
-  assert.deepEqual(scoreQuestion(q, { a: 1, b: 0 }, 20), { a: 1, b: 0 });
+  assert.deepEqual(scoreQuestion(q, { a: 1, b: 0 }, 2), { a: 1, b: 0 });
 });
 
-test('число: все ближайшие получают 2, в коридоре — 1', () => {
-  assert.deepEqual(scoreQuestion(num, { a: 95, b: 105, c: 120, d: 121 }, 20), { a: 2, b: 2, c: 1, d: 0 });
+test('число, до 4 игроков: ближайшие 1, вторые по близости 0,5', () => {
+  assert.deepEqual(scoreQuestion(num, { a: 95, b: 105, c: 120, d: 121 }, 4), { a: 1, b: 1, c: 0.5, d: 0 });
 });
 
-test('число: ближайший получает 2, даже если вне коридора', () => {
-  assert.deepEqual(scoreQuestion(num, { a: 10, b: 500 }, 20), { a: 2, b: 0 });
+test('число, больше 4 игроков: платят три места', () => {
+  assert.deepEqual(scoreQuestion(num, { a: 100, b: 99, c: 103, d: 110, e: 500 }, 7), { a: 1, b: 0.5, c: 0.5, d: 0, e: 0 });
+});
+
+test('число: никто не угадал и промах велик — места всё равно раздаются', () => {
+  assert.deepEqual(scoreQuestion(num, { a: 10, b: 500 }, 2), { a: 1, b: 0.5 });
 });
 
 test('шуточный и пустые ответы', () => {
   const q = { type: 'question', id: 'f', kind: 'fun', text: '' } as const;
-  assert.deepEqual(scoreQuestion(q, { a: 0 }, 20), { a: 0 });
-  assert.deepEqual(scoreQuestion(num, {}, 20), {});
+  assert.deepEqual(scoreQuestion(q, { a: 0 }, 1), { a: 0 });
+  assert.deepEqual(scoreQuestion(num, {}, 4), {});
 });
 
 test('таблица: общий счёт, за блок, равные места, прежняя позиция', () => {
