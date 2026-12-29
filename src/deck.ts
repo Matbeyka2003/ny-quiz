@@ -1,4 +1,4 @@
-import type { Block, IntroSlide, InfoSlide, QuestionSlide, Quiz, ThemeName } from './types';
+import type { Block, IntroSlide, InfoSlide, QuestionSlide, Quiz, Slide, ThemeName } from './types';
 
 export type Screen =
   | { kind: 'lobby'; theme: ThemeName }
@@ -17,18 +17,21 @@ export function buildDeck(quiz: Quiz, run = 1): Screen[] {
 
   quiz.blocks.forEach((block, blockIndex) => {
     const { theme } = block;
-    const questions: QuestionSlide[] = [];
-    for (const slide of block.slides.filter(inRun)) {
-      if (slide.type === 'question') {
-        questions.push(slide);
-        deck.push({ kind: 'question', theme, block, slide, number: ++number, total });
-      } else {
-        deck.push({ kind: 'slide', theme, block, slide });
-      }
+    const slides = block.slides.filter(inRun);
+    const questions = slides.filter((s): s is QuestionSlide => s.type === 'question');
+    const reveals = block.autoReveal !== false && questions.length > 0;
+    // без разбора слайду «только с ответами» некуда переехать — остаётся на месте
+    const later = (s: Slide) => reveals && s.type === 'info' && !!s.onReveal;
+    for (const slide of slides) {
+      if (slide.type === 'question') deck.push({ kind: 'question', theme, block, slide, number: ++number, total });
+      else if (!later(slide)) deck.push({ kind: 'slide', theme, block, slide });
     }
-    if (block.autoReveal === false || !questions.length) return;
-    questions.forEach((slide, i) =>
-      deck.push({ kind: 'reveal', theme, block, slide, index: i + 1, count: questions.length }));
+    if (!reveals) return;
+    let index = 0;
+    for (const slide of slides) {
+      if (slide.type === 'question') deck.push({ kind: 'reveal', theme, block, slide, index: ++index, count: questions.length });
+      else if (later(slide)) deck.push({ kind: 'slide', theme, block, slide });
+    }
     deck.push({ kind: 'leaderboard', theme, block, blockIndex });
   });
 

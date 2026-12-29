@@ -17,7 +17,7 @@ export function validate(quiz: Quiz, images: Set<string>): Problem[] {
         if (options.length < 2) add('нужно минимум 2 варианта');
         if (s.correct == null || !options[s.correct]) add('не отмечен правильный вариант');
       }
-      if (options.some((o) => !o.text.trim())) add('есть пустой вариант');
+      if (options.some((o) => !o.text.trim() && !('image' in o && o.image))) add('есть пустой вариант (нужен текст или фото)');
       if (s.kind === 'number' && !Number.isFinite(s.answer)) add('нет правильного числа');
       paths.push(...options.flatMap((o) => ('image' in o && o.image ? [o.image] : [])), ...(s.reveal?.images ?? []));
     }

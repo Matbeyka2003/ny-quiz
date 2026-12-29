@@ -26,7 +26,11 @@ export interface IntroSlide extends SlideBase {
   /** маленькая подпись в углу, например месяц */
   corner?: string;
 }
-export interface InfoSlide extends SlideBase { type: 'info' }
+export interface InfoSlide extends SlideBase {
+  type: 'info';
+  /** не показывать по ходу вопросов — только в разборе блока */
+  onReveal?: boolean;
+}
 
 export type Option = string | { text: string; image?: string };
 

@@ -51,6 +51,20 @@ function Remote({ room, leave, move }: { room: string; leave: () => void; move: 
         <button onClick={() => send('reveal')}>К разбору</button>
         <button onClick={() => send('board')}>К таблице</button>
       </div>
+      {view.upcoming && (
+        <div class="upcoming">
+          <p class="meta">Следующий вопрос · №{view.upcoming.n}</p>
+          <p class="text">{view.upcoming.text}</p>
+          {view.upcoming.options && (
+            <ol>
+              {view.upcoming.options.map((o, i) => (
+                <li key={i} class={view.upcoming!.correct === i ? 'right' : ''}>{'ABCD'[i]}. {o || 'фото'}{view.upcoming!.correct === i && ' ✓'}</li>
+              ))}
+            </ol>
+          )}
+          {view.upcoming.answer && <p>Ответ: <b>{view.upcoming.answer}</b></p>}
+        </div>
+      )}
       <Manual view={view} send={send} />
       <p class="status">{error}</p>
       <button class="ghost" onClick={leave}>Выйти из пульта</button>

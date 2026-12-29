@@ -31,7 +31,7 @@
 .check.draft { padding: 8px 10px; border-radius: 8px; border: 1px solid #ffd77266; }
 fieldset { border: 1px solid #2a2c37; border-radius: 10px; padding: 10px; display: grid; gap: 8px; min-width: 0; }
 .option { display: flex; align-items: center; gap: 6px; }
-.option > input:not([type=radio]) { flex: 1; min-width: 0; }
+.option > textarea { flex: 1; min-width: 0; resize: vertical; }
 .option b { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 6px; background: var(--c); }
 .option img { width: 28px; height: 20px; object-fit: cover; vertical-align: middle; margin-right: 4px; }
 .option .drop { padding: 6px 8px; }

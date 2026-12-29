@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toCsv } from './csv.ts';
+import { shuffleOptions } from './shuffle.ts';
 import { moveItem } from './editor/move.ts';
 import { buildDeck } from './deck.ts';
 import { revealedAt, scoreQuestion, standings } from './scoring.ts';
@@ -59,4 +60,26 @@ test('перетаскивание: вставка перед позицией, 
   const b = [9];
   moveItem(a, 0, b, 1);
   assert.deepEqual([a, b], [[2, 3, 1], [9, 4]]);
+});
+
+test('перемешивание: верный ответ остаётся верным и бывает на любом месте', () => {
+  const quiz = { title: '', defaults: { timerSec: 40, numberTolerancePct: 20 }, blocks: [{ id: 'b', title: '', theme: 'ocean' as const,
+    slides: [{ type: 'question' as const, id: 'q', kind: 'choice' as const, text: '', options: ['w', 'x', 'y', 'z'], correct: 2 }] }] };
+  const places = [0, 0, 0, 0];
+  for (let i = 0; i < 4000; i++) {
+    const q = shuffleOptions(quiz, `s${i}`).blocks[0].slides[0];
+    assert.ok(q.type === 'question');
+    assert.equal(q.options![q.correct!], 'y');
+    assert.deepEqual([...q.options!].sort(), ['w', 'x', 'y', 'z']);
+    places[q.correct!]++;
+  }
+  assert.ok(places.every((n) => n > 850 && n < 1150), places.join());
+  assert.deepEqual(shuffleOptions(quiz, 'a'), shuffleOptions(quiz, 'a'));
+});
+
+test('слайд «только с ответами» переезжает в разбор', () => {
+  const q = (id: string) => ({ type: 'question' as const, id, kind: 'fun' as const, text: id });
+  const deck = buildDeck({ title: '', defaults: { timerSec: 40, numberTolerancePct: 20 }, blocks: [{ id: 'b', title: '', theme: 'ocean',
+    slides: [q('a'), { type: 'info', text: 'i', onReveal: true }, q('c')] }] });
+  assert.deepEqual(deck.map((s) => s.kind), ['lobby', 'question', 'question', 'reveal', 'slide', 'reveal', 'leaderboard', 'final']);
 });

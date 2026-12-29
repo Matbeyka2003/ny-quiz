@@ -61,7 +61,7 @@ function Answer({ room, uid, q }: { room: string; uid: string; q: PublicQuestion
           {q.options.map((o, i) => (
             <button key={i} class={`c${i}${answered && Number(mine) !== i ? ' faded' : ''}${Number(mine) === i && answered ? ' picked' : ''}`}
               disabled={!open} onClick={() => send(i)}>
-              <span class="letter">{'ABCD'[i]}</span>{o}
+              <span class="letter">{'ABCD'[i]}</span><span>{o || 'фото на экране'}</span>
             </button>
           ))}
         </div>

@@ -19,13 +19,45 @@ function resolveLayout(layout: Layout | undefined, images: string[]): Layout {
   return images.length === 1 ? 'image-right' : (`grid-${Math.min(images.length, 4)}` as Layout);
 }
 
-function Options({ slide }: { slide: QuestionSlide }) {
-  const pictures = slide.options!.some((o) => opt(o).image);
+const hasPictures = (slide: QuestionSlide) => !!slide.options?.some((o) => opt(o).image);
+
+/** Варианты-картинки: фото целиком на белой подложке, в разборе — с отметкой верного и числом голосов. */
+function Pictures({ slide, reveal, votes }: { slide: QuestionSlide; reveal?: boolean; votes?: number[] }) {
+  // широкие картинки (формулы, пейзажи) — в две колонки, высокие — все в ряд
+  const [ratios, setRatios] = useState<Record<number, number>>({});
+  const list = Object.values(ratios);
+  const wide = !list.length || list.reduce((a, b) => a + b, 0) / list.length > 1.15;
+  const count = slide.options!.length;
   return (
-    <ol class={`options${pictures ? ' pictures' : ''}`}>
+    <ol class="pics" style={{ '--cols': count <= 2 || wide || reveal && count === 4 && wide ? 2 : count }}>
+      {slide.options!.map((o, i) => {
+        const { text, image } = opt(o);
+        const right = reveal && slide.correct === i;
+        return (
+          <li key={i} class={`c${i}${right ? ' right' : reveal && slide.correct != null ? ' dim' : ''}`}>
+            <div class="shot">
+              {image && <img src={imageUrl(image)} alt="" onLoad={(e) => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                setRatios((r) => ({ ...r, [i]: w / h }));
+              }} />}
+              <span class="letter">{LETTERS[i]}</span>
+              {right && <em class="tick">✓</em>}
+              {votes && <b class="count">{votes[i] ?? 0}</b>}
+            </div>
+            {text && <p class="cap">{text}</p>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Options({ slide }: { slide: QuestionSlide }) {
+  if (hasPictures(slide)) return <Pictures slide={slide} />;
+  return (
+    <ol class="options">
       {slide.options!.map((o, i) => (
         <li key={i} class={`c${i}`}>
-          {opt(o).image && <img src={imageUrl(opt(o).image!)} alt="" />}
           <span class="letter">{LETTERS[i]}</span>
           <span>{opt(o).text}</span>
         </li>
@@ -34,12 +66,30 @@ function Options({ slide }: { slide: QuestionSlide }) {
   );
 }
 
+/** Фото к факту: целиком, без обрезки; горизонтальные друг под другом, вертикальные рядом. */
+function Shots({ images }: { images: string[] }) {
+  const [wide, setWide] = useState<Record<string, boolean>>({});
+  const stack = images.length > 1 && images.every((p) => wide[p]);
+  return (
+    <div class={`shots${stack ? ' stack' : ''}`}>
+      {images.slice(0, 4).map((src) => (
+        <figure key={src}>
+          <img src={imageUrl(src)} alt="" onLoad={(e) => {
+            const flat = e.currentTarget.naturalWidth > e.currentTarget.naturalHeight * 1.2;
+            setWide((w) => ({ ...w, [src]: flat }));
+          }} />
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 function Question({ screen, timerOn, live }: { screen: Extract<Screen, { kind: 'question' }>; timerOn: boolean; live: LiveData }) {
   const { slide, number, total, block } = screen;
   const images = slide.images ?? [];
   const layout = resolveLayout(slide.layout, images);
   return (
-    <div class={`slide question l-${layout}`}>
+    <div class={`slide question l-${layout}${hasPictures(slide) ? ' has-pics' : ''}`}>
       <header>
         <span class="chip">{block.title}</span>
         <span class="chip">Вопрос {number} из {total}</span>
@@ -84,8 +134,10 @@ function Reveal({ screen, live }: { screen: Extract<Screen, { kind: 'reveal' }>;
   const guesses = !votes && slide.answer != null ? live.guesses : null;
   const max = guesses ? Math.max(slide.answer!, ...guesses.map((g) => g.value), 1) * 1.12 : 1;
   const voters = Math.max(1, votes?.reduce((a, b) => a + b, 0) ?? 1);
+  const fact = slide.reveal?.text?.trim() ?? '';
+  const solo = !fact && !images.length;
   return (
-    <div class="slide reveal">
+    <div class={`slide reveal${solo ? ' solo' : ''}`}>
       <header>
         <span class="chip">Разбор · {block.title}</span>
         <span class="chip">{index} из {count}</span>
@@ -93,7 +145,8 @@ function Reveal({ screen, live }: { screen: Extract<Screen, { kind: 'reveal' }>;
       <h3>{slide.text}</h3>
       <div class="reveal-body">
         <div class="result">
-          {votes && slide.options!.map((o, i) => (
+          {votes && hasPictures(slide) && <Pictures slide={slide} reveal votes={live.offline ? undefined : votes} />}
+          {votes && !hasPictures(slide) && slide.options!.map((o, i) => (
             <div key={i} class={`bar c${i}${slide.correct != null && slide.correct !== i ? ' dim' : ''}`}>
               <span class="letter">{LETTERS[i]}</span>
               <div class="bar-main">
@@ -122,10 +175,11 @@ function Reveal({ screen, live }: { screen: Extract<Screen, { kind: 'reveal' }>;
             </ul>
           )}
         </div>
-        {(slide.reveal?.text || images.length > 0) && (
-          <aside class="fact">
-            {images.length > 0 && <Photos images={images} />}
-            {slide.reveal?.text && <p>{slide.reveal.text}</p>}
+        {!solo && (
+          <aside class={`fact${images.length ? '' : ' words'}`}>
+            <span class="tag">💡 Кстати</span>
+            {images.length > 0 && <Shots images={images} />}
+            {fact && <p>{fact}</p>}
           </aside>
         )}
       </div>
@@ -238,7 +292,7 @@ function View({ screen, timerOn = false, still = false, live }: {
           <div class="main">
             {images.length > 0 && <Photos images={images} focus={slide.focus} />}
             <div class="copy">
-              {slide.type === 'intro' && <h1 class={slide.title.length > 14 ? 'long' : ''}>{slide.title}</h1>}
+              {slide.type === 'intro' && <h1 class={Math.max(...slide.title.split('\n').map((l) => l.length)) > 14 ? 'long' : ''}>{slide.title}</h1>}
               {slide.text && <p>{slide.text}</p>}
             </div>
           </div>

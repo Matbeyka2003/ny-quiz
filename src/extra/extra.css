@@ -16,3 +16,4 @@ body:has(.page) { overflow: auto; background: #111218; }
   .noprint { display: none; }
   .page { max-width: none; padding: 0; font-size: 12pt; }
 }
+.opts img { height: 48px; max-width: 220px; object-fit: contain; vertical-align: middle; }

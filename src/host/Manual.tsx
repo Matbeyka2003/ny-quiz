@@ -29,10 +29,10 @@ export function Manual({ view, send }: { view: HostView; send: Send }) {
                       <select value={current.id} onChange={(e) => { setQid(e.currentTarget.value); setDraft(''); }}>
                         {asked.map((q) => <option key={q.id} value={q.id}>{q.n}. {q.text}</option>)}
                       </select>
-                      <p class="meta">Сейчас: {given == null ? 'нет ответа' : current.options ? current.options[Number(given)] : given}</p>
+                      <p class="meta">Сейчас: {given == null ? 'нет ответа' : current.options ? current.options[Number(given)] || 'ABCD'[Number(given)] : given}</p>
                       {current.options ? current.options.map((o, i) => (
                         <button key={i} class={Number(given) === i && given != null ? 'primary' : ''}
-                          onClick={() => send('answer', i, { uid: p.id, qid: current.id })}>{'ABCD'[i]}. {o}</button>
+                          onClick={() => send('answer', i, { uid: p.id, qid: current.id })}>{'ABCD'[i]}. {o || 'фото'}</button>
                       )) : (
                         <form class="row2" onSubmit={(e) => {
                           e.preventDefault();

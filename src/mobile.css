@@ -37,3 +37,7 @@ body:has(.phone) { overflow: auto; background: #fffaf0; color: #1d1b2e; }
 .edit select { width: 100%; font: inherit; color: #1d1b2e; background: #fff; border: 1px solid #cfccdd; border-radius: 10px; padding: 10px; }
 .phone .row2 input { font-size: 16px; min-width: 0; }
 .all-in { padding: 8px; border-radius: 10px; background: #137244; color: #fff; font-weight: 700; }
+.phone h2, .phone .choices button span, .upcoming .text, .upcoming li { white-space: pre-line; }
+.upcoming { display: grid; gap: 6px; text-align: left; padding: 12px; border-radius: 14px; border: 2px dashed rgba(29,27,46,.25); font-size: 15px; }
+.upcoming .text { font-weight: 700; }
+.upcoming li.right { color: #0f7a45; font-weight: 700; }

@@ -6,6 +6,7 @@ import { db, PUBLIC_URL, serverNow, signIn, watch } from '../firebase';
 import type { LiveData } from '../live';
 import type { AnswerValue, Command, HostView, KeyEntry, NavCommand, Player, PlayerResult, Report, RoomState } from '../protocol';
 import { revealedAt, scoreQuestion, standings, type Answers } from '../scoring';
+import { shuffleOptions } from '../shuffle';
 import type { QuestionSlide } from '../types';
 
 const LETTERS = 'ABCD';
@@ -13,6 +14,8 @@ const LETTERS = 'ABCD';
 interface Saved {
   index: number;
   run: number;
+  /** зерно порядка вариантов; у старых комнат его нет */
+  seed?: string;
   q?: Record<string, { open: boolean; endsAt: number; total: number }>;
   revealed?: Record<string, boolean>;
   adjust?: Record<string, number>;
@@ -35,8 +38,11 @@ const optionText = (q: QuestionSlide, i: number) => {
   return o == null ? '' : typeof o === 'string' ? o : o.text;
 };
 
-const show = (q: QuestionSlide, v: AnswerValue) =>
-  q.options ? `${LETTERS[Number(v)]}. ${optionText(q, Number(v))}` : String(v);
+const show = (q: QuestionSlide, v: AnswerValue) => {
+  if (!q.options) return String(v);
+  const text = optionText(q, Number(v));
+  return text ? `${LETTERS[Number(v)]}. ${text}` : LETTERS[Number(v)];
+};
 
 const correctText = (q: QuestionSlide) =>
   q.kind === 'choice' ? show(q, q.correct!) : q.kind === 'number' ? `${q.answer} ${q.unit ?? ''}`.trim() : 'шуточный вопрос';
@@ -51,6 +57,8 @@ const title = (s: Screen | undefined) => {
   return s.slide.type === 'intro' ? s.slide.title : (s.slide.text ?? 'Слайд');
 };
 
+const isAnswerSlide = (s: Screen) => s.kind === 'slide' && s.slide.type === 'info' && !!s.slide.onReveal;
+
 /** Создаёт новую комнату с свободным кодом из четырёх цифр. */
 export async function createRoom(pin: string, run: number): Promise<string> {
   const uid = await signIn();
@@ -59,7 +67,7 @@ export async function createRoom(pin: string, run: number): Promise<string> {
     try {
       await set(ref(db, `rooms/${code}`), {
         meta: { hostUid: uid, createdAt: serverNow() },
-        engine: { index: 0, run },
+        engine: { index: 0, run, seed: Math.random().toString(36).slice(2, 10) },
         state: { kind: 'lobby', theme: 'newyear' },
       });
     } catch (e) {
@@ -87,6 +95,7 @@ export async function moveToNewRoom(from: string, pin: string, run: number): Pro
 export function startEngine(code: string, onChange: (s: Snapshot) => void, onNewGame: (run: number) => void) {
   const room = `rooms/${code}`;
   let saved: Saved | undefined;
+  let game = quiz;
   let players: Record<string, Player> = {};
   let answers: Record<string, Answers> = {};
   let deck: Screen[] = [];
@@ -95,7 +104,7 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
   // после перезагрузки не публикуем, пока не пришли и игроки, и ответы: иначе на миг затрём очки
   const waiting = new Set(['players', 'answers']);
   const unsubscribe: (() => void)[] = [];
-  const questions = () => quiz.blocks.flatMap((b) => b.slides.filter((s): s is QuestionSlide => s.type === 'question'));
+  const questions = () => game.blocks.flatMap((b) => b.slides.filter((s): s is QuestionSlide => s.type === 'question'));
 
   const fail = (e: Error) => { error = e.message; emit(); };
 
@@ -140,7 +149,8 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
   function publish() {
     if (!saved || waiting.size) return;
     const screen = deck[saved.index];
-    const state: RoomState = { kind: screen.kind, theme: screen.theme };
+    // слайд «только с ответами» — часть разбора: на телефонах остаются результаты
+    const state: RoomState = { kind: isAnswerSlide(screen) ? 'reveal' : screen.kind, theme: screen.theme };
     const view: HostView = {
       index: saved.index, count: deck.length, label: title(screen), next: title(deck[saved.index + 1]),
     };
@@ -155,6 +165,17 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
       };
       view.question = { id: q.id, allIn: everyone(Object.keys(players), answers[q.id]), open: timer.open, endsAt: timer.endsAt, locked: !!saved.revealed?.[q.id] };
       view.correct = correctText(q);
+    }
+
+    const upcoming = deck.slice(saved.index + 1).find((s) => s.kind === 'question');
+    if (upcoming?.kind === 'question') {
+      const q = upcoming.slide;
+      view.upcoming = {
+        n: upcoming.number, text: q.text,
+        ...(q.options && { options: q.options.map((_, i) => optionText(q, i)) }),
+        ...(q.kind === 'choice' && q.correct != null && { correct: q.correct }),
+        ...(q.kind === 'number' && { answer: correctText(q) }),
+      };
     }
 
     const all = scored();
@@ -240,7 +261,7 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
   }
 
   function jump(kind: 'reveal' | 'leaderboard') {
-    const next = deck.findIndex((s, i) => i > saved!.index && s.kind === kind);
+    const next = deck.findIndex((s, i) => i > saved!.index && (s.kind === kind || (kind === 'reveal' && isAnswerSlide(s))));
     if (next >= 0) go(next);
   }
 
@@ -288,7 +309,8 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
       if (!v) return fail(new Error('Комната не найдена'));
       if (loaded) return;
       loaded = true;
-      deck = buildDeck(quiz, v.run);
+      game = v.seed ? shuffleOptions(quiz, v.seed) : quiz;
+      deck = buildDeck(game, v.run);
       saved = { ...v, index: Math.min(v.index, deck.length - 1) };
       publish();
     }, fail));

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { quiz } from '../content';
+import { imageUrl, quiz } from '../content';
 import { buildDeck } from '../deck';
 import type { Screen } from '../deck';
 import './extra.css';
@@ -25,7 +25,9 @@ export function Print() {
           <div class="q">
             <p><b>{number}.</b> {slide.short || slide.text}</p>
             {slide.options
-              ? <p class="opts">{slide.options.map((o, j) => <span key={j}>☐ {'ABCD'[j]}. {typeof o === 'string' ? o : o.text}</span>)}</p>
+              ? <p class="opts">{slide.options.map((o, j) => <span key={j}>☐ {'ABCD'[j]}. {typeof o === 'string' ? o : (
+                  <>{o.image && <img src={imageUrl(o.image)} alt="" />} {o.text}</>
+                )}</span>)}</p>
               : <p class="line">Ответ: ______________________</p>}
           </div>
         </div>

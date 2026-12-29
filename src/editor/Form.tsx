@@ -13,6 +13,11 @@ const Field = ({ label, children }: { label: string; children: ComponentChildren
   <label class="field"><span>{label}</span>{children}</label>
 );
 
+/** Поле с переносами строк: Enter начинает новую строку и на слайде. */
+const Lines = ({ value, rows = 1, placeholder, onInput }: {
+  value: string; rows?: number; placeholder?: string; onInput: (e: Event) => void;
+}) => <textarea rows={Math.max(rows, value.split('\n').length)} value={value} placeholder={placeholder} onInput={onInput} />;
+
 const value = (e: Event) => (e.currentTarget as HTMLInputElement).value;
 const checked = (e: Event) => (e.currentTarget as HTMLInputElement).checked;
 const number = (e: Event) => (value(e) === '' ? undefined : Number(value(e)));
@@ -113,11 +118,19 @@ export function SlideForm({ slide, blockId, update }: {
 
       {slide.type === 'intro' && (
         <>
-          <Field label="Заголовок"><input value={slide.title} onInput={text('title')} /></Field>
+          <Field label="Заголовок (Enter — новая строка)"><Lines value={slide.title} onInput={text('title')} /></Field>
           <Field label="Подзаголовок в углу">
             <input value={slide.corner ?? ''} maxLength={30} placeholder="например, Январь" onInput={text('corner')} />
           </Field>
         </>
+      )}
+
+      {slide.type === 'info' && (
+        <label class="check">
+          <input type="checkbox" checked={!!slide.onReveal}
+            onChange={(e) => { const v = checked(e); update((s) => { if (s.type !== 'info') return; if (v) s.onReveal = true; else delete s.onReveal; }); }} />
+          Только с ответами: по ходу вопросов не показывать
+        </label>
       )}
 
       {slide.type === 'question' && (
@@ -139,13 +152,13 @@ export function SlideForm({ slide, blockId, update }: {
       )}
 
       <Field label={slide.type === 'question' ? 'Вопрос на ТВ' : 'Текст'}>
-        <textarea rows={3} value={slide.text ?? ''} onInput={text('text')} />
+        <Lines rows={3} value={slide.text ?? ''} onInput={text('text')} />
       </Field>
 
       {slide.type === 'question' && (
         <>
           <Field label="Короткий текст для телефонов">
-            <input value={slide.short ?? ''} placeholder="пусто — как на ТВ" onInput={text('short')} />
+            <Lines value={slide.short ?? ''} placeholder="пусто — как на ТВ" onInput={text('short')} />
           </Field>
 
           {slide.kind === 'fun' && (
@@ -165,7 +178,8 @@ export function SlideForm({ slide, blockId, update }: {
                     <input type="radio" name="correct" checked={slide.correct === i} onChange={() => q((s) => { s.correct = i; })} />
                   )}
                   <b class={`c${i}`}>{'ABCD'[i]}</b>
-                  <input value={o.text} onInput={(e) => setOption(i, { text: value(e) })} />
+                  <Lines value={o.text} placeholder={'image' in o && o.image ? 'подпись, можно без неё' : ''}
+                    onInput={(e) => setOption(i, { text: value(e) })} />
                   {'image' in o && o.image
                     ? <button title="Убрать картинку" onClick={() => setOption(i, { image: undefined })}>
                         <img src={imageUrl(o.image)} alt="" />✕
@@ -230,7 +244,7 @@ export function SlideForm({ slide, blockId, update }: {
         <fieldset>
           <legend>Разбор</legend>
           <Field label="Факт">
-            <textarea rows={2} value={slide.reveal?.text ?? ''}
+            <Lines rows={2} value={slide.reveal?.text ?? ''}
               onInput={(e) => { const v = value(e); q((s) => { s.reveal = { ...s.reveal, text: v }; }); }} />
           </Field>
           <Images images={slide.reveal?.images ?? []} block={blockId}

@@ -232,6 +232,7 @@ export function Editor() {
                   {...dragStart({ block: i, slide: j })} {...over(i, j, 'slide')} onClick={() => setPos({ block: i, slide: j })}>
                   <i>⠿</i><span>{label(s)}</span>
                   {problems.some((p) => p.block === i && p.slide === j) && <em class="badge bad">ошибка</em>}
+                  {s.type === 'info' && s.onReveal && <em class="badge">в ответах</em>}
                   {s.draft && <em class="badge">черновик</em>}
                 </div>
               ))}

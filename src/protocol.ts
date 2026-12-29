@@ -40,6 +40,8 @@ export interface HostView {
   label: string;
   next: string;
   correct?: string;
+  /** следующий вопрос целиком — чтобы ведущий прочитал его заранее */
+  upcoming?: { n: number; text: string; options?: string[]; correct?: number; answer?: string };
   question?: { id: string; allIn: boolean; open: boolean; endsAt: number; locked: boolean };
   players?: (Player & { id: string; answered: boolean; total: number; answers?: Record<string, AnswerValue> })[];
   /** уже заданные вопросы — для ручного ввода ответов */
