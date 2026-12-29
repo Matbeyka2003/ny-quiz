@@ -8,7 +8,8 @@
 .tree, .editor aside, .editor main { overflow: auto; padding: 12px; }
 .tree { border-right: 1px solid #2a2c37; }
 .tree section { margin-bottom: 12px; }
-.node { display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 18px; border-radius: 6px; cursor: grab; }
+.node { position: relative; display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 18px; border-radius: 6px; cursor: grab; }
+.node i { font-style: normal; opacity: .4; }
 .node span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .node.block { padding-left: 8px; font-weight: 700; }
 .node.on { background: #2c3a63; }
@@ -41,3 +42,8 @@ fieldset { border: 1px solid #2a2c37; border-radius: 10px; padding: 10px; displa
 .drop.over { border-color: #6ff0ae; background: #14392a; }
 .drop input { display: none; }
 .error { color: #ffb0bb; font-size: 12px; margin-top: 4px; }
+.tree-hint { font-size: 12px; opacity: .6; margin-bottom: 8px; }
+.tree section { position: relative; }
+.drop-before::before, .drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: #6ff0ae; }
+.drop-before::before { top: -2px; }
+.drop-after::after { bottom: -2px; }

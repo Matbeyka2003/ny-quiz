@@ -36,3 +36,4 @@ body:has(.phone) { overflow: auto; background: #081233; }
 .edit { display: grid; gap: 8px; padding: 0 10px 12px; }
 .edit select { width: 100%; font: inherit; color: #fff; background: #23252f; border: 1px solid #3a3d4a; border-radius: 10px; padding: 10px; }
 .phone .row2 input { font-size: 16px; min-width: 0; }
+.all-in { padding: 8px; border-radius: 10px; background: #137244; font-weight: 700; }

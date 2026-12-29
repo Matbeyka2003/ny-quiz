@@ -21,6 +21,11 @@ interface Saved {
 export interface ArchiveEntry { code: string; createdAt: number; run: number }
 export const ARCHIVE = 'quiz.archive';
 export const readArchive = (): ArchiveEntry[] => JSON.parse(localStorage.getItem(ARCHIVE) ?? '[]');
+/** Ответили ли все с телефонами; добавленных вручную (id на «m-») не ждём. */
+const everyone = (ids: string[], answers: Answers = {}) => {
+  const phones = ids.filter((id) => !id.startsWith('m-'));
+  return phones.length > 0 && phones.every((id) => answers[id] != null);
+};
 const AVATARS = ['🎈', '⭐', '🍊', '🎄', '🍀', '🚀'];
 
 export interface Snapshot { screen: Screen; index: number; count: number; live: LiveData; open: boolean; error: string }
@@ -118,6 +123,7 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
         joinUrl: `${import.meta.env.DEV ? PUBLIC_URL : location.origin + location.pathname}#/play`,
         players: list,
         answered: given.length,
+        allAnswered: screen.kind === 'question' && everyone(Object.keys(players), answers[screen.slide.id]),
         secondsLeft: timer ? (timer.open ? Math.max(0, Math.ceil((timer.endsAt - serverNow()) / 1000)) : 0) : undefined,
         timerTotal: timer?.total,
         votes: (slide?.options ?? []).map((_, i) => given.filter(([, v]) => Number(v) === i).length),
@@ -147,7 +153,7 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
         ...(q.options && { options: q.options.map((_, i) => optionText(q, i)) }),
         ...(q.unit && { unit: q.unit }),
       };
-      view.question = { id: q.id, open: timer.open, endsAt: timer.endsAt, locked: !!saved.revealed?.[q.id] };
+      view.question = { id: q.id, allIn: everyone(Object.keys(players), answers[q.id]), open: timer.open, endsAt: timer.endsAt, locked: !!saved.revealed?.[q.id] };
       view.correct = correctText(q);
     }
 

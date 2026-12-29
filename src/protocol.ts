@@ -40,7 +40,7 @@ export interface HostView {
   label: string;
   next: string;
   correct?: string;
-  question?: { id: string; open: boolean; endsAt: number; locked: boolean };
+  question?: { id: string; allIn: boolean; open: boolean; endsAt: number; locked: boolean };
   players?: (Player & { id: string; answered: boolean; total: number; answers?: Record<string, AnswerValue> })[];
   /** уже заданные вопросы — для ручного ввода ответов */
   asked?: { id: string; n: number; text: string; kind: PublicQuestion['kind']; options?: string[] }[];

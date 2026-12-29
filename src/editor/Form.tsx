@@ -92,7 +92,7 @@ export function SlideForm({ slide, blockId, update }: {
   slide: Slide; blockId: string; update: (fn: (s: Slide) => void) => void;
 }) {
   const q = (fn: (s: QuestionSlide) => void) => update((s) => fn(s as QuestionSlide));
-  const text = (key: 'title' | 'text' | 'short' | 'unit') => (e: Event) => {
+  const text = (key: 'title' | 'corner' | 'text' | 'short' | 'unit') => (e: Event) => {
     const v = value(e);
     update((s) => { (s as unknown as Record<string, unknown>)[key] = v; });
   };
@@ -111,7 +111,14 @@ export function SlideForm({ slide, blockId, update }: {
         Черновик: факты не проверены
       </label>
 
-      {slide.type === 'intro' && <Field label="Заголовок"><input value={slide.title} onInput={text('title')} /></Field>}
+      {slide.type === 'intro' && (
+        <>
+          <Field label="Заголовок"><input value={slide.title} onInput={text('title')} /></Field>
+          <Field label="Подзаголовок в углу">
+            <input value={slide.corner ?? ''} maxLength={30} placeholder="например, Январь" onInput={text('corner')} />
+          </Field>
+        </>
+      )}
 
       {slide.type === 'question' && (
         <Field label="Тип вопроса">

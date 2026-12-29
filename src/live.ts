@@ -9,6 +9,8 @@ export interface LiveData {
   joinUrl: string;
   players: (Player & { id: string })[];
   answered: number;
+  /** ответили все, у кого есть телефон */
+  allAnswered?: boolean;
   /** undefined — таймер слайд ведёт сам (прогон) */
   secondsLeft?: number;
   timerTotal?: number;

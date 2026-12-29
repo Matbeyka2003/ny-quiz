@@ -33,6 +33,7 @@ function Remote({ room, leave, move }: { room: string; leave: () => void; move: 
         <div class="timer-row">
           {view.correct && <p>Ответ: <b>{view.correct}</b></p>}
           <p>{q.locked ? 'Разбор уже показан, приём закрыт' : q.open ? `Приём открыт · ${left} с` : 'Приём закрыт'}</p>
+          {q.allIn && !q.locked && <p class="all-in">Все ответили — можно дальше</p>}
           {!q.locked && (
             <div class="row3">
               <button onClick={() => send('time', -10)} disabled={!q.open}>−10 с</button>

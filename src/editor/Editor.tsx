@@ -5,6 +5,7 @@ import { Background, Stage } from '../slides/parts';
 import { SlideView } from '../slides/Slides';
 import { load, save } from './api';
 import { BlockForm, SlideForm } from './Form';
+import { moveItem } from './move';
 import { validate } from './validate';
 import './editor.css';
 
@@ -34,6 +35,8 @@ export function Editor() {
   const history = useRef<Quiz[]>([]);
   const lastEdit = useRef(0);
   const drag = useRef<Pos | undefined>(undefined);
+  /** куда упадёт перетаскиваемое: в блок `block` перед позицией `index` */
+  const [drop, setDrop] = useState<Pos | null>(null);
 
   useEffect(() => {
     load().then((d) => {
@@ -112,34 +115,66 @@ export function Editor() {
     // слайд только для второго показа
     || buildDeck(quiz, 2).find((s) => 'slide' in s && s.slide === shown);
 
+  /** to — позиция вставки до удаления: блок перед `to.block`, либо слайд перед `to.slide` в блоке `to.block`. */
   function move(from: Pos, to: Pos) {
+    lastEdit.current = 0;
     change((q) => {
       if (from.slide == null) {
-        const [b] = q.blocks.splice(from.block, 1);
-        q.blocks.splice(to.block, 0, b);
-        setPos({ block: to.block, slide: null });
+        const index = moveItem(q.blocks, from.block, q.blocks, to.block);
+        setPos({ block: index, slide: null });
       } else {
-        const [s] = q.blocks[from.block].slides.splice(from.slide, 1);
-        const target = q.blocks[to.block].slides;
-        const index = to.slide ?? target.length;
-        target.splice(index, 0, s);
-        setPos({ block: to.block, slide: Math.min(index, target.length - 1) });
+        const index = moveItem(q.blocks[from.block].slides, from.slide, q.blocks[to.block].slides, to.slide!);
+        setPos({ block: to.block, slide: index });
       }
     });
+    lastEdit.current = 0;
   }
 
-  const draggable = (at: Pos) => ({
+  const dragStart = (at: Pos) => ({
     draggable: true,
     onDragStart: (e: DragEvent) => { e.stopPropagation(); drag.current = at; e.dataTransfer!.setData('text/plain', ''); },
-    onDragOver: (e: DragEvent) => { if (drag.current) e.preventDefault(); },
-    onDrop: (e: DragEvent) => {
+    onDragEnd: () => { drag.current = undefined; setDrop(null); },
+  });
+
+  /** Верхняя половина строки — вставить перед ней, нижняя — после. */
+  const lower = (e: DragEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return e.clientY > r.top + r.height / 2;
+  };
+
+  function target(e: DragEvent, block: number, slide: number | null): Pos | null {
+    const from = drag.current;
+    if (!from) return null;
+    // блок можно бросить на любое место другого блока
+    if (from.slide == null) return { block: block + (lower(e) ? 1 : 0), slide: null };
+    // слайд на заголовке блока встаёт в его начало
+    if (slide == null) return { block, slide: 0 };
+    return { block, slide: slide + (lower(e) ? 1 : 0) };
+  }
+
+  const over = (block: number, slide: number | null, only: 'block' | 'slide') => ({
+    onDragOver: (e: DragEvent) => {
+      if ((drag.current?.slide == null) !== (only === 'block')) return;
       e.preventDefault();
       e.stopPropagation();
-      // блок можно бросить только на заголовок блока
-      if (drag.current && !(drag.current.slide == null && at.slide != null)) move(drag.current, at);
-      drag.current = undefined;
+      const next = target(e, block, slide);
+      if (next?.block !== drop?.block || next?.slide !== drop?.slide) setDrop(next);
     },
-    onDragEnd: () => { drag.current = undefined; },
+    onDrop: (e: DragEvent) => {
+      if (!drag.current || (drag.current.slide == null) !== (only === 'block')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const to = target(e, block, slide);
+      if (to) move(drag.current, to);
+      drag.current = undefined;
+      setDrop(null);
+    },
+  });
+
+  // заголовок блока принимает слайды; блоки принимает вся секция целиком
+  const headerDrop = (block: number) => ({
+    onDragOver: (e: DragEvent) => { if (drag.current?.slide != null) over(block, null, 'slide').onDragOver(e); },
+    onDrop: (e: DragEvent) => { if (drag.current?.slide != null) over(block, null, 'slide').onDrop(e); },
   });
 
   function duplicate() {
@@ -181,20 +216,28 @@ export function Editor() {
       </header>
 
       <nav class="tree">
-        {quiz.blocks.map((b, i) => (
-          <section key={b.id}>
-            <div class={`node block${i === bi && si == null ? ' on' : ''}`} {...draggable({ block: i, slide: null })}
-              onClick={() => setPos({ block: i, slide: null })}>{b.title}</div>
-            {b.slides.map((s, j) => (
-              <div key={s.type === 'question' ? s.id : j} class={`node${i === bi && j === si ? ' on' : ''}`}
-                {...draggable({ block: i, slide: j })} onClick={() => setPos({ block: i, slide: j })}>
-                <span>{label(s)}</span>
-                {problems.some((p) => p.block === i && p.slide === j) && <em class="badge bad">ошибка</em>}
-                {s.draft && <em class="badge">черновик</em>}
-              </div>
-            ))}
-          </section>
-        ))}
+        <p class="tree-hint">⠿ перетащите блок или слайд, чтобы поменять порядок</p>
+        {quiz.blocks.map((b, i) => {
+          const blockMark = drop?.slide === null
+            ? drop.block === i ? ' drop-before' : drop.block === i + 1 && i === quiz.blocks.length - 1 ? ' drop-after' : ''
+            : '';
+          return (
+            <section key={b.id} class={blockMark} {...over(i, null, 'block')}>
+              <div class={`node block${i === bi && si == null ? ' on' : ''}${drop?.block === i && drop.slide === 0 && !b.slides.length ? ' drop-after' : ''}`}
+                {...dragStart({ block: i, slide: null })} {...headerDrop(i)}
+                onClick={() => setPos({ block: i, slide: null })}><i>⠿</i><span>{b.title}</span></div>
+              {b.slides.map((s, j) => (
+                <div key={s.type === 'question' ? s.id : j}
+                  class={`node${i === bi && j === si ? ' on' : ''}${drop?.block === i && drop.slide === j ? ' drop-before' : ''}${drop?.block === i && drop.slide === j + 1 && j === b.slides.length - 1 ? ' drop-after' : ''}`}
+                  {...dragStart({ block: i, slide: j })} {...over(i, j, 'slide')} onClick={() => setPos({ block: i, slide: j })}>
+                  <i>⠿</i><span>{label(s)}</span>
+                  {problems.some((p) => p.block === i && p.slide === j) && <em class="badge bad">ошибка</em>}
+                  {s.draft && <em class="badge">черновик</em>}
+                </div>
+              ))}
+            </section>
+          );
+        })}
         <div class="actions">
           <button onClick={() => {
             lastEdit.current = 0;

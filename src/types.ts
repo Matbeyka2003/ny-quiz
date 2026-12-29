@@ -17,7 +17,12 @@ interface SlideBase {
   runs?: number[];
 }
 
-export interface IntroSlide extends SlideBase { type: 'intro'; title: string }
+export interface IntroSlide extends SlideBase {
+  type: 'intro';
+  title: string;
+  /** маленькая подпись в углу, например месяц */
+  corner?: string;
+}
 export interface InfoSlide extends SlideBase { type: 'info' }
 
 export type Option = string | { text: string; image?: string };

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toCsv } from './csv.ts';
+import { moveItem } from './editor/move.ts';
 import { buildDeck } from './deck.ts';
 import { revealedAt, scoreQuestion, standings } from './scoring.ts';
 
@@ -47,4 +48,15 @@ test('ручная правка баллов входит в итог, но не
 test('CSV: кавычки и защита от формул, отрицательные числа не портятся', () => {
   const csv = toCsv(['a', 'b'], [['=1+1', '-5'], ['x,"y"', 2]]);
   assert.equal(csv, '\uFEFFa,b\r\n\'=1+1,-5\r\n"x,""y""",2\r\n');
+});
+
+test('перетаскивание: вставка перед позицией, внутри списка и между списками', () => {
+  const a = [1, 2, 3, 4];
+  assert.equal(moveItem(a, 0, a, 3), 2);
+  assert.deepEqual(a, [2, 3, 1, 4]);
+  moveItem(a, 3, a, 0);
+  assert.deepEqual(a, [4, 2, 3, 1]);
+  const b = [9];
+  moveItem(a, 0, b, 1);
+  assert.deepEqual([a, b], [[2, 3, 1], [9, 4]]);
 });

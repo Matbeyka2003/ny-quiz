@@ -178,3 +178,6 @@ footer { display: flex; align-items: center; justify-content: space-between; }
 .scores th, .scores td { padding: 4px 8px; text-align: left; font-size: 13px; }
 .scores input[type=number] { width: 56px; }
 .scores input, .scores button { font: 500 14px Inter, sans-serif; color: #fff; background: #23252f; border: 1px solid #3a3d4a; border-radius: 8px; padding: 5px 10px; margin-right: 6px; }
+.answered.all { background: #137244; font-weight: 700; }
+.chip.corner { position: absolute; z-index: 1; top: 40px; left: 48px; background: rgba(10,10,18,.62); }
+.l-image-left > .chip.corner { left: auto; right: 48px; }

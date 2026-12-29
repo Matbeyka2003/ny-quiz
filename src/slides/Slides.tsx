@@ -54,7 +54,11 @@ function Question({ screen, timerOn, live }: { screen: Extract<Screen, { kind: '
       {slide.options && <Options slide={slide} />}
       <footer>
         <Timer seconds={live.timerTotal ?? slide.timerSec ?? quiz.defaults.timerSec} left={live.secondsLeft} running={timerOn} />
-        {!live.offline && <div class="answered">Ответили <b>{live.answered}</b> из {live.players.length}</div>}
+        {!live.offline && (
+          <div class={`answered${live.allAnswered ? ' all' : ''}`}>
+            {live.allAnswered ? 'Все ответили ✓ ' : 'Ответили '}<b>{live.answered}</b> из {live.players.length}
+          </div>
+        )}
       </footer>
     </div>
   );
@@ -229,6 +233,7 @@ export function SlideView({ screen, timerOn = false, still = false, live = sampl
       const layout = resolveLayout(slide.layout, images);
       return (
         <div class={`slide ${slide.type} l-${layout}`}>
+          {slide.type === 'intro' && slide.corner && <span class="chip corner">{slide.corner}</span>}
           <div class="main">
             {images.length > 0 && <Photos images={images} focus={slide.focus} />}
             <div class="copy">
