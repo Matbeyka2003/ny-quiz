@@ -11,6 +11,9 @@ interface SlideBase {
   images?: string[];
   layout?: Layout;
   focus?: Focus;
+  /** размер заголовка (или вопроса) и остального текста, % от обычного */
+  titleSize?: number;
+  textSize?: number;
   /** факты ещё не подтверждены — в редакторе будет жёлтый бейдж */
   draft?: boolean;
   /** в каких показах участвует слайд; пусто — во всех */

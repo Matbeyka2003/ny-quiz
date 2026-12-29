@@ -11,14 +11,14 @@ export function Background({ theme }: { theme: ThemeName }) {
       {t.blobs.map((c, i) => (
         <i key={i} class={`blob blob-${i}`} style={{ background: `radial-gradient(closest-side, ${c}, ${c}00)` }} />
       ))}
-      <div class="scrim" style={{ background: `rgba(0,0,0,${themes.scrim})` }} />
+      <div class="scrim" style={{ background: `rgba(255,255,255,${themes.veil})` }} />
       {theme === 'newyear' && (
         <div class="snow">
           {Array.from({ length: 60 }, (_, i) => (
             <b key={i} style={{
               left: `${(i * 37) % 100}%`, animationDelay: `${-(i * 1.7) % 14}s`,
               animationDuration: `${9 + (i % 7)}s`, width: `${4 + (i % 4) * 2}px`, height: `${4 + (i % 4) * 2}px`,
-              background: i % 3 ? '#fff' : '#ffd772',
+              background: i % 3 ? '#8fa8ff' : '#e0a82e',
             }} />
           ))}
         </div>

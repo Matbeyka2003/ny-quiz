@@ -6,6 +6,7 @@ import { imageUrl, quiz } from '../content';
 import type { LiveData } from '../live';
 import { sampleLive } from '../sample';
 import { Photos, Timer } from './parts';
+import { Fit } from './Fit';
 
 const LETTERS = 'ABCD';
 const plural = new Intl.PluralRules('ru');
@@ -210,7 +211,7 @@ function Final({ live }: { live: LiveData }) {
         {Array.from({ length: 90 }, (_, i) => (
           <i key={i} style={{
             left: `${(i * 53) % 100}%`, animationDelay: `${(i % 30) * 0.12}s`, animationDuration: `${3.5 + (i % 5) * 0.6}s`,
-            background: ['#ffd772', '#ff6b8b', '#5ee6b8', '#6db3ff', '#fff'][i % 5],
+            background: ['#e0a82e', '#ff6b8b', '#2fc79a', '#4f95f5', '#a46cf0'][i % 5],
           }} />
         ))}
       </div>
@@ -218,8 +219,8 @@ function Final({ live }: { live: LiveData }) {
   );
 }
 
-export function SlideView({ screen, timerOn = false, still = false, live = sampleLive(screen) }: {
-  screen: Screen; timerOn?: boolean; still?: boolean; live?: LiveData;
+function View({ screen, timerOn = false, still = false, live }: {
+  screen: Screen; timerOn?: boolean; still?: boolean; live: LiveData;
 }) {
   switch (screen.kind) {
     case 'lobby': return <Lobby live={live} />;
@@ -245,4 +246,17 @@ export function SlideView({ screen, timerOn = false, still = false, live = sampl
       );
     }
   }
+}
+
+export function SlideView({ screen, timerOn = false, still = false, live = sampleLive(screen) }: {
+  screen: Screen; timerOn?: boolean; still?: boolean; live?: LiveData;
+}) {
+  const slide = 'slide' in screen ? screen.slide : undefined;
+  // по этой строке понимаем, что содержимое изменилось и размер надо подобрать заново
+  const watch = JSON.stringify([screen.kind, slide, live.players.length, live.texts.length, live.offline]);
+  return (
+    <Fit title={slide?.titleSize} text={slide?.textSize} watch={watch}>
+      <View screen={screen} timerOn={timerOn} still={still} live={live} />
+    </Fit>
+  );
 }

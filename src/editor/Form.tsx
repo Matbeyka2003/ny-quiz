@@ -198,6 +198,17 @@ export function SlideForm({ slide, blockId, update }: {
       )}
 
       <div class="row">
+        {(['titleSize', 'textSize'] as const).map((key) => (
+          <Field key={key} label={`${key === 'textSize' ? 'Размер текста' : slide.type === 'question' ? 'Размер вопроса' : 'Размер заголовка'}: ${slide[key] ?? 100}%`}>
+            <input type="range" min="60" max="160" step="5" value={slide[key] ?? 100} onInput={(e) => {
+              const v = Number(value(e));
+              update((s) => { if (v === 100) delete s[key]; else s[key] = v; });
+            }} />
+          </Field>
+        ))}
+      </div>
+
+      <div class="row">
         <Field label="Раскладка">
           <select value={slide.layout ?? 'text-only'} onChange={(e) => { const v = value(e) as Layout; update((s) => { s.layout = v; }); }}>
             {LAYOUTS.map((l) => <option key={l} value={l}>{l}</option>)}

@@ -153,7 +153,7 @@ function Room({ room, uid, leave }: { room: string; uid: string; leave: () => vo
   }
 
   return (
-    <div class="phone" style={{ background: `radial-gradient(circle at 20% 0%, ${theme.blobs[0]}66, transparent 60%), ${theme.base}` }}>
+    <div class="phone" style={{ background: `radial-gradient(circle at 20% 0%, ${theme.blobs[0]}, transparent 65%), ${theme.base}` }}>
       {me && <header><span>{me.avatar} {me.name}</span><span>{result?.total ?? 0} очк.</span></header>}
       <main>{body}</main>
     </div>
