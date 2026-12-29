@@ -5,7 +5,7 @@ import { buildDeck, type Screen } from '../deck';
 import { db, PUBLIC_URL, serverNow, signIn, watch } from '../firebase';
 import type { LiveData } from '../live';
 import type { AnswerValue, Command, HostView, KeyEntry, NavCommand, Player, PlayerResult, Report, RoomState } from '../protocol';
-import { revealedAt, scoreQuestion, standings, type Answers } from '../scoring';
+import { awards, revealedAt, scoreQuestion, standings, type Answers } from '../scoring';
 import { shuffleOptions } from '../shuffle';
 import type { QuestionSlide } from '../types';
 
@@ -108,14 +108,16 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
 
   const fail = (e: Error) => { error = e.message; emit(); };
 
+  function pointsFor(q: QuestionSlide) {
+    // ответы убранных игроков не должны занимать призовые места
+    const given = Object.fromEntries(Object.entries(answers[q.id] ?? {}).filter(([uid]) => players[uid]));
+    return scoreQuestion(q, given, Object.keys(players).length);
+  }
+
   function scored() {
     return questions()
       .filter((q) => saved?.revealed?.[q.id])
-      .map((q) => {
-        // ответы убранных игроков не должны занимать призовые места
-        const given = Object.fromEntries(Object.entries(answers[q.id] ?? {}).filter(([uid]) => players[uid]));
-        return { id: q.id, points: scoreQuestion(q, given, Object.keys(players).length) };
-      });
+      .map((q) => ({ id: q.id, points: pointsFor(q) }));
   }
 
   function snapshot(): Snapshot {
@@ -143,6 +145,7 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
         guesses: given.map(([id, v]) => ({ id, ...players[id], value: Number(v) })).filter((g) => Number.isFinite(g.value)),
         texts: given.map(([id, v]) => ({ id, ...players[id], value: String(v) })),
         board: standings(players, scored(), blockIds, saved!.adjust),
+        ...(screen.kind === 'reveal' && screen.slide.kind !== 'fun' && { awards: awards(players, pointsFor(screen.slide)) }),
       },
     };
   }

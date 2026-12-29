@@ -91,14 +91,15 @@ footer { display: flex; align-items: center; justify-content: space-between; }
 .count { font: 700 48px Unbounded, sans-serif; min-width: 60px; text-align: right; }
 .big-answer { flex: none; font-size: 112px; line-height: 1.1; color: #8a5200; text-align: center; }
 .big-answer small { font-size: 46px; color: var(--ink); }
-.scale { position: relative; flex: none; height: 10px; margin: 220px 110px; border-radius: 5px; background: rgba(29,27,46,.3); }
+.scale { position: relative; flex: none; height: 10px; margin: 190px 110px 200px; border-radius: 5px; background: rgba(29,27,46,.3); }
 .mark { position: absolute; top: -38px; width: 8px; height: 86px; margin-left: -4px; border-radius: 4px; background: #c98700; }
-.dot { position: absolute; bottom: 14px; width: 220px; margin-left: -110px; display: flex; flex-direction: column-reverse; align-items: center; animation: enter .6s .5s both; }
-.dot span { font-size: 56px; line-height: 1.1; }
+.dot { position: absolute; bottom: 10px; width: 220px; margin-left: -110px; display: flex; flex-direction: column-reverse; align-items: center; animation: enter .6s .5s both; }
+.dot span { font-size: 46px; line-height: 1.1; }
 .dot small { font-size: 28px; white-space: nowrap; padding: 4px 14px; border-radius: 12px; background: var(--card); }
-.dot.lvl2 { bottom: 122px; }
-.dot.lvl1, .dot.lvl3 { bottom: auto; top: 24px; flex-direction: column; }
-.dot.lvl3 { top: 132px; }
+.dot.lvl2 { bottom: 100px; }
+.dot.lvl1, .dot.lvl3 { bottom: auto; flex-direction: column; }
+.dot.lvl1 { top: 20px; }
+.dot.lvl3 { top: 110px; }
 
 /* таблица */
 .board { align-items: center; gap: 24px; }
@@ -214,3 +215,10 @@ footer { display: flex; align-items: center; justify-content: space-between; }
 .shots figure { flex: 1; position: relative; min-width: 0; min-height: 0; }
 .shots img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; border: 12px solid #fff; border-radius: 28px; box-shadow: 0 20px 50px rgba(50,40,90,.24); transform: rotate(-1.2deg); }
 .shots figure:nth-child(even) img { transform: rotate(1.4deg); }
+
+/* кто получил баллы на разборе */
+.slide.reveal { padding-top: 48px; padding-bottom: 40px; gap: 24px; }
+.awards { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.awards li { font-size: 30px; font-weight: 700; padding: 10px 24px; border-radius: 99px; background: var(--card); animation: pop .5s .9s cubic-bezier(.34,1.56,.64,1) both; }
+.awards li.full { background: #ffe39a; }
+.awards b { color: #0f7a45; }

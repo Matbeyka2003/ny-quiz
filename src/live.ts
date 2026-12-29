@@ -18,4 +18,6 @@ export interface LiveData {
   guesses: { id: string; name: string; avatar: string; value: number }[];
   texts: { id: string; name: string; avatar: string; value: string }[];
   board: Row[];
+  /** кто получил баллы за вопрос на разборе; нет поля — строку не показываем */
+  awards?: (Player & { id: string; points: number })[];
 }

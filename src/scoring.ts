@@ -86,3 +86,11 @@ export function standings(
     };
   });
 }
+
+/** Кто что получил за вопрос: сначала самые большие баллы, нулевых не показываем. */
+export function awards(players: Record<string, Player>, points: Record<string, number>) {
+  return Object.entries(players)
+    .map(([id, p]) => ({ ...p, id, points: points[id] ?? 0 }))
+    .filter((p) => p.points > 0)
+    .sort((a, b) => b.points - a.points || (a.joinedAt ?? 0) - (b.joinedAt ?? 0));
+}

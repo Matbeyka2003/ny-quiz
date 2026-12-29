@@ -185,6 +185,12 @@ function Reveal({ screen, live }: { screen: Extract<Screen, { kind: 'reveal' }>;
           </aside>
         )}
       </div>
+      {live.awards && (
+        <ul class="awards">
+          {live.awards.map((p) => <li key={p.id} class={p.points >= 1 ? 'full' : ''}>{p.avatar} {p.name} <b>+{num(p.points)}</b></li>)}
+          {!live.awards.length && <li>В этот раз баллы никому не достались</li>}
+        </ul>
+      )}
     </div>
   );
 }
@@ -309,7 +315,7 @@ export function SlideView({ screen, timerOn = false, still = false, live = sampl
 }) {
   const slide = 'slide' in screen ? screen.slide : undefined;
   // по этой строке понимаем, что содержимое изменилось и размер надо подобрать заново
-  const watch = JSON.stringify([screen.kind, slide, live.players.length, live.texts.length, live.offline]);
+  const watch = JSON.stringify([screen.kind, slide, live.players.length, live.texts.length, live.awards?.length, live.offline]);
   return (
     <Fit title={slide?.titleSize} text={slide?.textSize} watch={watch}>
       <View screen={screen} timerOn={timerOn} still={still} live={live} />
