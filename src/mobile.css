@@ -41,3 +41,4 @@ body:has(.phone) { overflow: auto; background: #fffaf0; color: #1d1b2e; }
 .upcoming { display: grid; gap: 6px; text-align: left; padding: 12px; border-radius: 14px; border: 2px dashed rgba(29,27,46,.25); font-size: 15px; }
 .upcoming .text { font-weight: 700; }
 .upcoming li.right { color: #0f7a45; font-weight: 700; }
+.phone button.start { padding: 22px; font-size: 20px; }

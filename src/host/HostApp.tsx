@@ -24,6 +24,7 @@ function Remote({ room, leave, move }: { room: string; leave: () => void; move: 
     push(ref(db, `rooms/${room}/commands`), command).catch((e) => setError(e.message));
   };
   const q = view.question;
+  const waits = !!q && !q.started && !q.locked;
   return (
     <>
       <p class="meta">Комната {room} · экран {view.index + 1} из {view.count}</p>
@@ -32,9 +33,11 @@ function Remote({ room, leave, move }: { room: string; leave: () => void; move: 
       {q && (
         <div class="timer-row">
           {view.correct && <p>Ответ: <b>{view.correct}</b></p>}
-          <p>{q.locked ? 'Разбор уже показан, приём закрыт' : q.open ? `Приём открыт · ${left} с` : 'Приём закрыт'}</p>
+          {waits
+            ? <button class="primary start" onClick={() => send('open')}>▶ Запустить таймер</button>
+            : <p>{q.locked ? 'Разбор уже показан, приём закрыт' : q.open ? `Приём открыт · ${left} с` : 'Приём закрыт'}</p>}
           {q.allIn && !q.locked && <p class="all-in">Все ответили — можно дальше</p>}
-          {!q.locked && (
+          {!q.locked && !waits && (
             <div class="row3">
               <button onClick={() => send('time', -10)} disabled={!q.open}>−10 с</button>
               <button onClick={() => send(q.open ? 'close' : 'open')}>{q.open ? 'Закрыть' : 'Открыть'}</button>
@@ -45,7 +48,7 @@ function Remote({ room, leave, move }: { room: string; leave: () => void; move: 
       )}
       <div class="row2 big">
         <button onClick={() => send('prev')}>← Назад</button>
-        <button class="primary" onClick={() => send('next')}>Дальше →</button>
+        <button class="primary" disabled={waits} onClick={() => send('next')}>Дальше →</button>
       </div>
       <div class="row2">
         <button onClick={() => send('reveal')}>К разбору</button>
@@ -66,6 +69,9 @@ function Remote({ room, leave, move }: { room: string; leave: () => void; move: 
         </div>
       )}
       <Manual view={view} send={send} />
+      {view.index < view.count - 1 && (
+        <button class="ghost" onClick={() => { if (confirm('Завершить игру и показать победителей?')) send('finish'); }}>Завершить игру</button>
+      )}
       <p class="status">{error}</p>
       <button class="ghost" onClick={leave}>Выйти из пульта</button>
     </>

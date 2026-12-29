@@ -101,8 +101,9 @@ function Game({ code, onExit, onMove }: { code: string; onExit: () => void; onMo
         <button onClick={() => engine.current?.run('prev')}>←</button>
         <span>{snap.index + 1} / {snap.count} · комната {code}</span>
         <button onClick={() => engine.current?.run('next')}>→</button>
-        <button onClick={() => engine.current?.run(snap.open ? 'close' : 'open')}>{snap.open ? 'Закрыть приём' : 'Открыть приём'}</button>
+        <button onClick={() => engine.current?.run(snap.open ? 'close' : 'open')}>{snap.open ? 'Закрыть приём' : snap.waitsStart ? '▶ Запустить таймер' : 'Открыть приём'}</button>
         <button onClick={() => engine.current?.run('time', 10)}>+10 с</button>
+        <button onClick={() => { if (confirm('Завершить игру и показать победителей?')) engine.current?.run('finish'); }}>Завершить</button>
         <a href="#/offline">Офлайн</a>
         {exit}
       </nav>

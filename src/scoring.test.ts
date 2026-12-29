@@ -85,5 +85,5 @@ test('слайд «только с ответами» переезжает в р
   const q = (id: string) => ({ type: 'question' as const, id, kind: 'fun' as const, text: id });
   const deck = buildDeck({ title: '', defaults: { timerSec: 40, numberTolerancePct: 20 }, blocks: [{ id: 'b', title: '', theme: 'ocean',
     slides: [q('a'), { type: 'info', text: 'i', onReveal: true }, q('c')] }] });
-  assert.deepEqual(deck.map((s) => s.kind), ['lobby', 'question', 'question', 'reveal', 'slide', 'reveal', 'leaderboard', 'final']);
+  assert.deepEqual(deck.map((s) => s.kind), ['lobby', 'question', 'question', 'answers', 'reveal', 'slide', 'reveal', 'leaderboard', 'final']);
 });

@@ -31,7 +31,7 @@ const everyone = (ids: string[], answers: Answers = {}) => {
 };
 const AVATARS = ['🎈', '⭐', '🍊', '🎄', '🍀', '🚀'];
 
-export interface Snapshot { screen: Screen; index: number; count: number; live: LiveData; open: boolean; error: string }
+export interface Snapshot { screen: Screen; index: number; count: number; live: LiveData; open: boolean; waitsStart: boolean; error: string }
 
 const optionText = (q: QuestionSlide, i: number) => {
   const o = q.options?.[i];
@@ -51,6 +51,7 @@ const title = (s: Screen | undefined) => {
   if (!s) return '—';
   if (s.kind === 'lobby') return 'Лобби';
   if (s.kind === 'final') return 'Финал';
+  if (s.kind === 'answers') return `Ответы · ${s.block.title}`;
   if (s.kind === 'leaderboard') return `Таблица · ${s.block.title}`;
   if (s.kind === 'reveal') return `Разбор: ${s.slide.text}`;
   if (s.kind === 'question') return `Вопрос ${s.number}: ${s.slide.text}`;
@@ -133,6 +134,7 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
       .sort((a, b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0));
     return {
       screen, index: saved!.index, count: deck.length, error, open: !!timer?.open,
+      waitsStart: screen.kind === 'question' && !timer && !saved!.revealed?.[screen.slide.id],
       live: {
         code,
         joinUrl: `${import.meta.env.DEV ? PUBLIC_URL : location.origin + location.pathname}#/play`,
@@ -170,7 +172,7 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
         ...(q.options && { options: q.options.map((_, i) => optionText(q, i)) }),
         ...(q.unit && { unit: q.unit }),
       };
-      view.question = { id: q.id, allIn: everyone(Object.keys(players), answers[q.id]), open: timer.open, endsAt: timer.endsAt, locked: !!saved.revealed?.[q.id] };
+      view.question = { id: q.id, started: !!saved.q?.[q.id], allIn: everyone(Object.keys(players), answers[q.id]), open: timer.open, endsAt: timer.endsAt, locked: !!saved.revealed?.[q.id] };
       view.correct = correctText(q);
     }
 
@@ -259,16 +261,13 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
     if (index === saved.index) return;
     const from = deck[saved.index];
     if (from.kind === 'question') close(from.slide.id);
-    const target = deck[index];
     const revealed = { ...saved.revealed };
     for (const id of revealedAt(deck, index, saved.q ?? {})) revealed[id] = true;
     commit({ index, revealed });
-    // приём открывается сам только при первом показе вопроса
-    if (target.kind === 'question' && !saved.q?.[target.slide.id] && !saved.revealed?.[target.slide.id]) open(target.slide);
   }
 
   function jump(kind: 'reveal' | 'leaderboard') {
-    const next = deck.findIndex((s, i) => i > saved!.index && (s.kind === kind || (kind === 'reveal' && isAnswerSlide(s))));
+    const next = deck.findIndex((s, i) => i > saved!.index && (s.kind === kind || (kind === 'reveal' && (s.kind === 'answers' || isAnswerSlide(s)))));
     if (next >= 0) go(next);
   }
 
@@ -292,7 +291,12 @@ export function startEngine(code: string, onChange: (s: Snapshot) => void, onNew
   function run(type: NavCommand, value = 0) {
     if (!saved) return;
     const screen = deck[saved.index];
-    if (type === 'next') return go(saved.index + 1);
+    if (type === 'next') {
+      // таймер запускает ведущий: пока вопрос не стартовал, «Дальше» не пролистывает его, а запускает
+      if (screen.kind === 'question' && !saved.q?.[screen.slide.id] && !saved.revealed?.[screen.slide.id]) return open(screen.slide);
+      return go(saved.index + 1);
+    }
+    if (type === 'finish') return go(deck.length - 1);
     if (type === 'prev') return go(saved.index - 1);
     if (type === 'reveal') return jump('reveal');
     if (type === 'board') return jump('leaderboard');

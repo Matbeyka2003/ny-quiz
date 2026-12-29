@@ -18,7 +18,7 @@ export interface PublicQuestion {
 
 /** state — видят все участники комнаты */
 export interface RoomState {
-  kind: 'lobby' | 'slide' | 'question' | 'reveal' | 'leaderboard' | 'final';
+  kind: 'lobby' | 'slide' | 'question' | 'answers' | 'reveal' | 'leaderboard' | 'final';
   theme: ThemeName;
   question?: PublicQuestion;
 }
@@ -42,7 +42,7 @@ export interface HostView {
   correct?: string;
   /** следующий вопрос целиком — чтобы ведущий прочитал его заранее */
   upcoming?: { n: number; text: string; options?: string[]; correct?: number; answer?: string };
-  question?: { id: string; allIn: boolean; open: boolean; endsAt: number; locked: boolean };
+  question?: { id: string; started: boolean; allIn: boolean; open: boolean; endsAt: number; locked: boolean };
   players?: (Player & { id: string; answered: boolean; total: number; answers?: Record<string, AnswerValue> })[];
   /** уже заданные вопросы — для ручного ввода ответов */
   asked?: { id: string; n: number; text: string; kind: PublicQuestion['kind']; options?: string[] }[];
@@ -56,7 +56,7 @@ export interface Report {
   answers?: { n: number; question: string; correct: string; name: string; answer: string; points: number }[];
 }
 
-export type NavCommand = 'next' | 'prev' | 'open' | 'close' | 'time' | 'reveal' | 'board';
+export type NavCommand = 'next' | 'prev' | 'open' | 'close' | 'time' | 'reveal' | 'board' | 'finish';
 export type ManualCommand = 'answer' | 'addPlayer' | 'removePlayer' | 'adjust' | 'newGame';
 export type CommandType = NavCommand | ManualCommand;
 export interface Command {

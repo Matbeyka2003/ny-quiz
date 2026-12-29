@@ -80,7 +80,7 @@ function Answer({ room, uid, q }: { room: string; uid: string; q: PublicQuestion
           <button class="primary">Ответить</button>
         </form>
       )}
-      <p class="status">{error || (sending ? 'Отправляю… проверьте связь' : answered ? (open ? 'Ответ принят, ждём остальных' : 'Ответ принят') : open ? '' : 'Приём ответов закрыт')}</p>
+      <p class="status">{error || (sending ? 'Отправляю… проверьте связь' : answered ? (open ? 'Ответ принят, ждём остальных' : 'Ответ принят') : open ? '' : q.endsAt ? 'Приём ответов закрыт' : 'Ведущий читает вопрос — приём скоро откроется')}</p>
     </>
   );
 }

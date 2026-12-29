@@ -222,3 +222,7 @@ footer { display: flex; align-items: center; justify-content: space-between; }
 .awards li { font-size: 30px; font-weight: 700; padding: 10px 24px; border-radius: 99px; background: var(--card); animation: pop .5s .9s cubic-bezier(.34,1.56,.64,1) both; }
 .awards li.full { background: #ffe39a; }
 .awards b { color: #0f7a45; }
+
+/* пауза перед разбором */
+.pause { align-items: center; justify-content: center; text-align: center; gap: 48px; }
+.pause p { font-size: 48px; }

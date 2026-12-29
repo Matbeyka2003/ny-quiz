@@ -290,6 +290,13 @@ function View({ screen, timerOn = false, still = false, live }: {
     case 'reveal': return <Reveal screen={screen} live={live} />;
     case 'leaderboard': return <Leaderboard screen={screen} still={still} live={live} />;
     case 'final': return <Final live={live} />;
+    case 'answers': return (
+      <div class="slide pause">
+        <span class="chip">{screen.block.title}</span>
+        <h1>А теперь — ответы!</h1>
+        <p>Вопросов в блоке: {screen.count}</p>
+      </div>
+    );
     case 'slide': {
       const { slide } = screen;
       const images = slide.images ?? [];

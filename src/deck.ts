@@ -4,6 +4,7 @@ export type Screen =
   | { kind: 'lobby'; theme: ThemeName }
   | { kind: 'slide'; theme: ThemeName; block: Block; slide: IntroSlide | InfoSlide }
   | { kind: 'question'; theme: ThemeName; block: Block; slide: QuestionSlide; number: number; total: number }
+  | { kind: 'answers'; theme: ThemeName; block: Block; count: number }
   | { kind: 'reveal'; theme: ThemeName; block: Block; slide: QuestionSlide; index: number; count: number }
   | { kind: 'leaderboard'; theme: ThemeName; block: Block; blockIndex: number }
   | { kind: 'final'; theme: ThemeName };
@@ -27,6 +28,7 @@ export function buildDeck(quiz: Quiz, run = 1): Screen[] {
       else if (!later(slide)) deck.push({ kind: 'slide', theme, block, slide });
     }
     if (!reveals) return;
+    deck.push({ kind: 'answers', theme, block, count: questions.length });
     let index = 0;
     for (const slide of slides) {
       if (slide.type === 'question') deck.push({ kind: 'reveal', theme, block, slide, index: ++index, count: questions.length });
